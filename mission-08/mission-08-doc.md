@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 08 — ReWOO DAG Planner, Reflexion Surgeon & MemGPT Virtual Pager  
 **Squadron Name:** Squadron Goodfellow<br>
 **Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow<br>
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** 2026-11-29  
 
 ---
 
@@ -18,7 +18,7 @@
 | **Systems Architect** | Abdul Jalil Memon | `rewoo_planner.py` | `PASS / VERIFIED` |
 | **Communications & Protocol Officer** | Fatima Siddiqa | `reflexion_surgeon.py` | `PASS / VERIFIED` |
 | **Data & Payload Specialist** | Abubaker Attique | `memgpt_pager.py` | `PASS / VERIFIED` |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `sandbox_guardian.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | Syeda Manahil Javed | `sandbox_guardian.py` | `PASS / VERIFIED` |
 
 ---
 
@@ -536,6 +536,7 @@ Guardian and A-MemGuard-inspired provenance auditor mitigate these risks
 by screening unsafe code and suspicious memory writes. Together, these
 four subsystems provide a foundation for efficient, scalable, secure,
 and ethically responsible autonomous AI agents.
+
 ---
 
 ## How to Convert `mission-08-doc.md` to `mission-08-doc.pdf` for Moodle Submission
