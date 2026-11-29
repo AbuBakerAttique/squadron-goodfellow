@@ -123,6 +123,11 @@ graph TD
 - **Defects fixed in the starter.** Each fix has a regression self-check. (1) Substitution used `str.replace` and so rewrote the `#E1` prefix inside `#E10`. In an 11-step plan, `#E11` received `T1(x1)0` instead of `#E10`'s output. Text that was already substituted was also scanned again, so a tool output containing "#E2" was overwritten. Substitution is now a single regex pass over whole `#E\d+` tokens. (2) A duplicated `#E` variable or a malformed step line was silently dropped, so the plan ran with steps missing; both now raise `ValueError`. (3) An undefined reference was reported as a cycle; the two cases now get separate errors. (4) A tool that raised an exception skipped the fallback re-planner. (5) Unknown tools were only detected after earlier tools had already run. (6) Steps in the same level were never actually run in parallel; `max_workers > 1` now runs each level on a thread pool, and the evidence is identical to the serial run. (7) Negative $K$ or token sizes were accepted.
 
 ### Section B — Communications & Protocol Officer (`reflexion_surgeon.py`)
+
+**Officer:** Fatima Siddiqa<br>
+**Run from the `mission-08` folder:** `python reflexion_surgeon.py`<br>
+**Verification Status:** `PASS / VERIFIED`
+
 - **Reflexion Verbal RL Repair Trajectory ($\Omega = 3$):**
 
 | Trial $k$ | Exception Type & Line | Verbal Reflection $r_k$ Stored in Episodic Buffer | Duplicate Patch Hash? | Unit Test Result |
@@ -196,7 +201,7 @@ Full retrieval table (unit weights; including flushed summary):
 [OK] Part 3 (Data & Payload Specialist) verification passed.
 ```
 
-**AI assistance:** Codex assisted with the implementation changes, test execution and report drafting. Reviewed and signed off by Abubaker Attique. This evidence covers Part 3 only; team integration and the final squad reflection remain to be completed together.
+**AI assistance:** Codex assisted with the implementation changes, test execution and report drafting. Reviewed and signed off by Abubaker Attique. Team integration (Section 4) and the squadron reflection (Section 5) were completed together with all four officers.
 
 ### Section D — Security & Ethics Sentinel (`sandbox_guardian.py`)
 
@@ -345,15 +350,47 @@ was locally executed and verified by Syeda Manahil Javed.
 
 ---
 
----
-
 ## 4. End-to-End Verification Terminal Output
 
 Paste the terminal output from running all four verification suites (`python rewoo_planner.py`, `python reflexion_surgeon.py`, `python memgpt_pager.py`, and `python sandbox_guardian.py`):
 
 
 ```text
+# Part 1 - Systems Architect (Abdul Jalil Memon)
+$ python rewoo_planner.py
+=== Subsystem 08 (Part 1): ReWOO DAG Planner & Token Profiler Verification ===
+Parsed Steps (4): ['#E1', '#E2', '#E3', '#E4']
+Topological Parallel Execution Levels: [['#E1', '#E2'], ['#E3'], ['#E4']]
+  #E1 -> XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s
+  #E2 -> IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3
+  #E3 -> DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s
+  #E4 -> HarmonicLock(vector=DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s)=STABLE
+
+--- Fallback re-planning: #E1 sensor emits ERR_CORONA_SPIKE ---
+  re-planned: ['#E1'] | #E3 -> DeltaV(flux=BackupFlux(#E1)=3.9e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s
+
+--- ReAct vs. ReWOO Cumulative Input Token Benchmark (L0=1200, L_step=120, L_obs=280) ---
+  K=1 tools | ReAct=  1200 tok | ReWOO= 2800 tok | Savings=-133.33% (0.43x)
+  K=2 tools | ReAct=  2800 tok | ReWOO= 3200 tok | Savings= -14.29% (0.88x)
+  K=3 tools | ReAct=  4800 tok | ReWOO= 3600 tok | Savings=  25.00% (1.33x)
+  K=5 tools | ReAct= 10000 tok | ReWOO= 4400 tok | Savings=  56.00% (2.27x)
+  K=8 tools | ReAct= 20800 tok | ReWOO= 5600 tok | Savings=  73.08% (3.71x)
+[OK] Part 1 (Systems Architect) verification passed.
+
+[OK] Self-checks passed: #E10 prefix collision, re-substitution, duplicate/malformed steps,
+     undefined vs cyclic refs, tool crash -> fallback, upfront tool check, inline plans,
+     parallel == sequential, closed-form token cost and K=3 break-even.
+
+--- Benchmark A: measured prompt tokens (regex word/punct tokenizer) ---
+  Cygnus K=4: L0=97 | ReAct=  644 tok in 4 calls | ReWOO= 404 tok in 2 calls | savings=37.27% (1.59x)
+  Survey K=8: L0=97 | ReAct= 1621 tok in 8 calls | ReWOO= 589 tok in 2 calls | savings=63.66% (2.75x)
+
+--- Benchmark B: Worker wall-clock, each tool sleeps 50 ms ---
+  Cygnus K=4: 3 levels | serial= 202.1 ms | level-parallel= 154.8 ms (1.31x)
+  Survey K=8: 3 levels | serial= 404.4 ms | level-parallel= 154.0 ms (2.63x)
+
 # Part 2 - Communications & Protocol Officer (Fatima Siddiqa)
+$ python reflexion_surgeon.py
 ==============================================================================
   Subsystem 08 (Part 2): Reflexion Surgeon & Traceback Parser Verification
 ==============================================================================
@@ -419,40 +456,8 @@ Full retrieval table (unit weights; including flushed summary):
 [OK] Ranking, invalidation, access timestamps, cosine and input validation checks passed.
 [OK] Part 3 (Data & Payload Specialist) verification passed.
 
-# Part 1 - Systems Architect (Abdul Jalil Memon)
-$ python rewoo_planner.py
-=== Subsystem 08 (Part 1): ReWOO DAG Planner & Token Profiler Verification ===
-Parsed Steps (4): ['#E1', '#E2', '#E3', '#E4']
-Topological Parallel Execution Levels: [['#E1', '#E2'], ['#E3'], ['#E4']]
-  #E1 -> XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s
-  #E2 -> IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3
-  #E3 -> DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s
-  #E4 -> HarmonicLock(vector=DeltaV(flux=XRayFlux(Cygnus_X1_Corona_Sector_08)=4.2e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s)=STABLE
-
---- Fallback re-planning: #E1 sensor emits ERR_CORONA_SPIKE ---
-  re-planned: ['#E1'] | #E3 -> DeltaV(flux=BackupFlux(#E1)=3.9e37_erg/s, density=IonDensity(Veil_Nebula_Shock_Front)=14.8_cm^-3)=18.4_km/s
-
---- ReAct vs. ReWOO Cumulative Input Token Benchmark (L0=1200, L_step=120, L_obs=280) ---
-  K=1 tools | ReAct=  1200 tok | ReWOO= 2800 tok | Savings=-133.33% (0.43x)
-  K=2 tools | ReAct=  2800 tok | ReWOO= 3200 tok | Savings= -14.29% (0.88x)
-  K=3 tools | ReAct=  4800 tok | ReWOO= 3600 tok | Savings=  25.00% (1.33x)
-  K=5 tools | ReAct= 10000 tok | ReWOO= 4400 tok | Savings=  56.00% (2.27x)
-  K=8 tools | ReAct= 20800 tok | ReWOO= 5600 tok | Savings=  73.08% (3.71x)
-[OK] Part 1 (Systems Architect) verification passed.
-
-[OK] Self-checks passed: #E10 prefix collision, re-substitution, duplicate/malformed steps,
-     undefined vs cyclic refs, tool crash -> fallback, upfront tool check, inline plans,
-     parallel == sequential, closed-form token cost and K=3 break-even.
-
---- Benchmark A: measured prompt tokens (regex word/punct tokenizer) ---
-  Cygnus K=4: L0=97 | ReAct=  644 tok in 4 calls | ReWOO= 404 tok in 2 calls | savings=37.27% (1.59x)
-  Survey K=8: L0=97 | ReAct= 1621 tok in 8 calls | ReWOO= 589 tok in 2 calls | savings=63.66% (2.75x)
-
---- Benchmark B: Worker wall-clock, each tool sleeps 50 ms ---
-  Cygnus K=4: 3 levels | serial= 202.1 ms | level-parallel= 154.8 ms (1.31x)
-  Survey K=8: 3 levels | serial= 404.4 ms | level-parallel= 154.0 ms (2.63x)
-
 # Part 4 - Security & Ethics Sentinel (Syeda Manahil Javed)
+$ python sandbox_guardian.py
 ============================================================
 Subsystem 08 — Security & Ethics Sentinel
 AST Sandbox and A-MemGuard Verification
@@ -506,6 +511,8 @@ False -> REJECTED_PROVENANCE: trust_score=0.99, provenance=UNKNOWN_SOURCE, requi
 [OK] All 12 Security Verification Tests Passed.
 [OK] Part 4 Security & Ethics Sentinel Verified.
 ============================================================
+```
+
 ---
 
 ## 5. Squadron Reflection on Agentic Execution & State Memory Systems
