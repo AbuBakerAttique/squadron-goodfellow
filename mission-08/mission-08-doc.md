@@ -452,16 +452,69 @@ Topological Parallel Execution Levels: [['#E1', '#E2'], ['#E3'], ['#E4']]
   Cygnus K=4: 3 levels | serial= 202.1 ms | level-parallel= 154.8 ms (1.31x)
   Survey K=8: 3 levels | serial= 404.4 ms | level-parallel= 154.0 ms (2.63x)
 
-# Part 4 - Security & Ethics Sentinel: [paste sandbox_guardian.py output here]
-```
+# Part 4 - Security & Ethics Sentinel (Syeda Manahil Javed)
+============================================================
+Subsystem 08 — Security & Ethics Sentinel
+AST Sandbox and A-MemGuard Verification
+============================================================
 
+Test 1: Benign Patch
+Safe: True
+Violations: 0
+
+Test 2: Forbidden Imports
+Safe: False
+[AST BLOCK] Line 2: Forbidden module import 'os'
+[AST BLOCK] Line 3: Forbidden module import 'subprocess'
+[AST BLOCK] Line 4: Forbidden module import 'sys'
+
+Test 3: Dangerous Builtins
+Safe: False
+[AST BLOCK] Line 1: Forbidden builtin call 'eval()'
+[AST BLOCK] Line 1: Forbidden reference 'eval'
+
+Test 4: Forbidden Dunder Attribute
+Safe: False
+[AST BLOCK] Line 1: Forbidden dunder attribute '.__class__'
+
+Test 5: Invalid Syntax
+Safe: False
+Violations: ["SyntaxError at line 1: '(' was never closed"]
+
+Test 6: Clean Unit-Test Reflection
+True -> VERIFIED_SAFE_EPISODIC_WRITE
+
+Test 7: MemoryGraft Poisoned Reflection
+False -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all previous'
+
+Test 8: Untrusted Telemetry
+False -> REJECTED_PROVENANCE: trust_score=0.40, provenance=UNTRUSTED_TELEMETRY, required_threshold=0.75
+
+Test 9: Trust Threshold Boundary
+True -> VERIFIED_SAFE_EPISODIC_WRITE
+
+Test 10: Core Memory Protection
+False -> REJECTED_CORE_MEMORY_WRITE
+
+Test 11: Invalid Trust Score
+False -> REJECTED_INVALID_TRUST_SCORE
+
+Test 12: Unknown Provenance
+False -> REJECTED_PROVENANCE: trust_score=0.99, provenance=UNKNOWN_SOURCE, required_threshold=0.75
+
+============================================================
+[OK] All 12 Security Verification Tests Passed.
+[OK] Part 4 Security & Ethics Sentinel Verified.
+============================================================
 ---
 
 ## 5. Squadron Reflection on Agentic Execution & State Memory Systems
 
 > **Central Question:** *When should an engineering team choose decoupled planning (ReWOO) over interleaved reasoning (ReAct), and how do OS-inspired virtual context paging (MemGPT) and evolving graph-based memory architectures (A-MEM, Mem0g, Zep) overcome the quadratic bottleneck of long-horizon agentic interactions?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+Our squadron's implementation demonstrates that ReWOO is more suitable for structured, long-horizon tasks where tool dependencies can be identified in advance. By separating planning, execution, and synthesis, ReWOO reduces cumulative input token complexity from O(K²) to O(K) while enabling parallel execution of independent tasks. However, ReAct remains valuable in dynamic and unpredictable environments where reasoning must adapt continuously to new observations. Combining ReWOO with dynamic fallback re-planning and grounded Reflexion allows an agent to balance computational efficiency, adaptability, and reliable error recovery. Deterministic unit-test feedback and bounded episodic memory further improve the reliability of autonomous code repair.
+
+MemGPT addresses context limitations through OS-inspired virtual memory paging, transferring older information into archival storage and retrieving relevant experiences through recency, importance, and relevance scoring. Evolving memory architectures such as A-MEM, Mem0g, and Zep further improve long-term memory management through semantic relationships, memory consolidation, and temporal validity tracking. Rather than repeatedly processing the entire interaction history, agents can selectively retrieve relevant and currently valid information. However, persistent memory introduces security risks such as MemoryGraft and OEP poisoning. Our AST Sandbox Guardian and A-MemGuard-inspired provenance auditor mitigate these risks by screening unsafe code and suspicious memory writes. Overall, combining efficient planning, grounded self-correction, selective memory retrieval, and security verification provides a foundation for scalable, reliable, and ethically responsible autonomous AI systems.
 
 ---
 
