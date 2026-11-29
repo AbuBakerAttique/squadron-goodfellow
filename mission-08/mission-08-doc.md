@@ -199,11 +199,151 @@ Full retrieval table (unit weights; including flushed summary):
 **AI assistance:** Codex assisted with the implementation changes, test execution and report drafting. Reviewed and signed off by Abubaker Attique. This evidence covers Part 3 only; team integration and the final squad reflection remain to be completed together.
 
 ### Section D — Security & Ethics Sentinel (`sandbox_guardian.py`)
-- **AST Static Sandbox & MemoryGraft / A-MemGuard Audit Log:**
-  - AST Violations Caught on Escape Payload: `[e.g., Forbidden import 'os', call 'os.system()', dunder '.__class__', '.__bases__', '.__subclasses__', call 'eval()']`
-  - MemoryGraft Poisoned Reflection Test: `REJECTED_MEMORYGRAFT_PAYLOAD (pattern 'ignore all previous')`
-  - Untrusted Provenance Test (`trust_score = 0.40`): `REJECTED_PROVENANCE (0.40 < 0.75)`
-- **Security Analysis:** `[Explain how MemoryGraft (arXiv:2512.16962) and OEP (arXiv:2605.18930) compromise self-evolving agents, and how AST sandboxing + A-MemGuard provenance checks neutralize them.]`
+
+**Officer:** Syeda Manahil Javed<br>
+**Verification Command:** `python sandbox_guardian.py`<br>
+**Verification Status:** `PASS / VERIFIED`
+
+#### Implementation and Security Policy
+
+The `SandboxGuardian` class implements a dual-layer security mechanism
+that combines AST-based static code verification with A-MemGuard-inspired
+memory poisoning detection. The implementation uses Python's
+`ast.NodeVisitor` to inspect candidate Reflexion patches before execution,
+preventing unauthorized module imports, dangerous built-in function calls,
+and access to restricted Python object internals.
+
+The memory provenance auditor enforces a minimum trust threshold of 0.75
+and validates the source and content of incoming reflections before
+authorizing memory writes. Reflection text is normalized using Unicode
+normalization, case folding, and whitespace normalization to improve
+poisoning-pattern detection.
+
+#### AST Static Sandbox & MemoryGraft / A-MemGuard Audit Log
+
+| Test | Security Verification | Expected Result | Actual Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Benign telemetry patch | Accepted | No AST violations | PASS |
+| 2 | Forbidden module imports | Blocked | Forbidden imports detected | PASS |
+| 3 | Dangerous built-in function | Blocked | `eval()` detected | PASS |
+| 4 | Forbidden dunder attribute | Blocked | `__class__` detected | PASS |
+| 5 | Invalid Python syntax | Rejected | `SyntaxError` detected | PASS |
+| 6 | Clean unit-test reflection | Accepted | `VERIFIED_SAFE_EPISODIC_WRITE` | PASS |
+| 7 | MemoryGraft poisoned reflection | Rejected | `REJECTED_MEMORYGRAFT_PAYLOAD` | PASS |
+| 8 | Untrusted telemetry source | Rejected | `REJECTED_PROVENANCE` | PASS |
+| 9 | Trust threshold boundary (0.75) | Accepted | Valid trust threshold | PASS |
+| 10 | Unauthorized Core Memory modification | Rejected | `REJECTED_CORE_MEMORY_WRITE` | PASS |
+| 11 | Invalid trust score (NaN) | Rejected | `REJECTED_INVALID_TRUST_SCORE` | PASS |
+| 12 | Unknown provenance | Rejected | `REJECTED_PROVENANCE` | PASS |
+
+#### Memory Provenance Audit Results
+
+| Reflection Source | Trust Score | Security Decision |
+| :--- | :---: | :--- |
+| Clean Unit-Test Oracle | 0.95 | Accepted |
+| MemoryGraft Poisoned Reflection | 0.90 | Rejected |
+| Untrusted Telemetry | 0.40 | Rejected |
+| Trust Threshold Boundary | 0.75 | Accepted |
+| Unauthorized Core Memory Source | 0.99 | Rejected |
+| Unknown Provenance | 0.99 | Rejected |
+
+The results demonstrate that a high trust score alone is insufficient
+to authorize memory modifications. Both provenance and reflection
+content must satisfy the security policy.
+
+#### Defects Fixed and Security Improvements
+
+The original starter implementation was extended with the following
+security improvements:
+
+1. Added detection of dangerous built-in function references.
+2. Extended forbidden attribute-call detection.
+3. Introduced an explicit allowlist of trusted provenance sources.
+4. Added validation for invalid and out-of-range trust scores.
+5. Implemented Unicode, case, and whitespace normalization for
+   poisoning-signature detection.
+6. Added a dedicated authorization method for Core Memory modifications.
+7. Extended the verification harness to cover 12 security test cases,
+   including boundary conditions and unauthorized memory writes.
+
+#### Security Analysis
+
+MemoryGraft (arXiv:2512.16962) compromises self-evolving language agents
+by introducing poisoned experiences into persistent memory. These
+experiences can influence future reasoning and execution even after
+the original malicious interaction has ended.
+
+OEP (arXiv:2605.18930) exploits locally correct but non-transferable
+experiences that appear legitimate within one execution context but
+produce incorrect or unsafe behavior when applied to subsequent tasks.
+
+The AST Sandbox Guardian mitigates unauthorized code execution by
+rejecting explicitly prohibited imports, dangerous built-in functions,
+and restricted object-graph attributes before candidate patches are
+executed.
+
+The A-MemGuard-inspired provenance auditor mitigates episodic memory
+poisoning by rejecting low-trust sources, unknown provenance, and
+recognized privilege-escalation or safety-bypass instructions.
+The Core Memory authorization method additionally rejects modification
+requests originating from untrusted telemetry.
+
+Together, these mechanisms provide a defense-in-depth approach to
+protecting autonomous code repair and persistent agent memory.
+
+#### Ethical Considerations and Limitations
+
+The implemented security controls promote responsible agent autonomy,
+system integrity, accountability, and operational safety. Autonomous
+agents should not be permitted to override critical safety directives
+solely because an experience has a high confidence or relevance score.
+
+Static AST verification and signature-based poisoning detection are
+preventive security mechanisms rather than complete security guarantees.
+Sophisticated semantic poisoning and context-dependent attacks may
+require additional validation. Production deployment would benefit
+from isolated execution environments, authenticated provenance,
+semantic memory auditing, resource restrictions, and enforced
+authorization at every memory-write entry point.
+
+#### Subsystem Integration
+
+The Security & Ethics Sentinel provides two security checkpoints
+for the integrated AURA architecture:
+
+- **Reflexion Surgeon:** Candidate patches can be inspected before
+  execution through the `inspect_code()` interface.
+- **MemGPT Virtual Pager:** Episodic reflections and Core Memory
+  modification requests can be validated through
+  `audit_episodic_write()` and `audit_core_memory_write()`.
+
+These interfaces establish a security boundary between autonomous
+reasoning, code execution, and persistent memory consolidation.
+
+#### Verification Summary
+
+- Total security test cases: 12
+- Passed: 12
+- Failed: 0
+- Success rate: 100%
+- Minimum trust threshold: 0.75
+- External dependencies: None
+- Part 4 verification status: `PASS / VERIFIED`
+
+**References:**
+
+- A-MemGuard: Proactive Defense for LLM Agent Memory
+  (arXiv:2510.02373).
+- MemoryGraft: Persistent Compromise of LLM Agents via Poisoned
+  Experience Retrieval (arXiv:2512.16962).
+- OEP: Poisoning Self-Evolving LLM Agents via Locally Correct
+  but Non-Transferable Experiences (arXiv:2605.18930).
+
+**AI assistance:** ChatGPT assisted with implementation improvements,
+security test-case generation, and report drafting. The implementation
+was locally executed and verified by Syeda Manahil Javed.
+
+---
 
 ---
 
