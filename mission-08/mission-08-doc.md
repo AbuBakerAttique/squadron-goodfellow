@@ -510,12 +510,32 @@ False -> REJECTED_PROVENANCE: trust_score=0.99, provenance=UNKNOWN_SOURCE, requi
 
 ## 5. Squadron Reflection on Agentic Execution & State Memory Systems
 
-> **Central Question:** *When should an engineering team choose decoupled planning (ReWOO) over interleaved reasoning (ReAct), and how do OS-inspired virtual context paging (MemGPT) and evolving graph-based memory architectures (A-MEM, Mem0g, Zep) overcome the quadratic bottleneck of long-horizon agentic interactions?*
+> **Central Question:** *When should an engineering team choose decoupled
+> planning (ReWOO) over interleaved reasoning (ReAct), and how do OS-inspired
+> virtual context paging (MemGPT) and evolving graph-based memory architectures
+> (A-MEM, Mem0g, Zep) overcome the quadratic bottleneck of long-horizon
+> agentic interactions?*
 
-Our squadron's implementation demonstrates that ReWOO is more suitable for structured, long-horizon tasks where tool dependencies can be identified in advance. By separating planning, execution, and synthesis, ReWOO reduces cumulative input token complexity from O(K²) to O(K) while enabling parallel execution of independent tasks. However, ReAct remains valuable in dynamic and unpredictable environments where reasoning must adapt continuously to new observations. Combining ReWOO with dynamic fallback re-planning and grounded Reflexion allows an agent to balance computational efficiency, adaptability, and reliable error recovery. Deterministic unit-test feedback and bounded episodic memory further improve the reliability of autonomous code repair.
+Our squadron's implementation demonstrates that ReWOO is more suitable
+for structured tasks where tool dependencies are known in advance.
+It reduces cumulative input token complexity from O(K²) to O(K)
+and enables parallel execution of independent tasks. However, ReAct
+remains valuable in unpredictable environments requiring continuous
+adaptation. Combining ReWOO with dynamic fallback re-planning and
+grounded Reflexion improves computational efficiency, adaptability,
+and error recovery. Deterministic unit-test feedback and bounded
+episodic memory further support reliable autonomous code repair.
 
-MemGPT addresses context limitations through OS-inspired virtual memory paging, transferring older information into archival storage and retrieving relevant experiences through recency, importance, and relevance scoring. Evolving memory architectures such as A-MEM, Mem0g, and Zep further improve long-term memory management through semantic relationships, memory consolidation, and temporal validity tracking. Rather than repeatedly processing the entire interaction history, agents can selectively retrieve relevant and currently valid information. However, persistent memory introduces security risks such as MemoryGraft and OEP poisoning. Our AST Sandbox Guardian and A-MemGuard-inspired provenance auditor mitigate these risks by screening unsafe code and suspicious memory writes. Overall, combining efficient planning, grounded self-correction, selective memory retrieval, and security verification provides a foundation for scalable, reliable, and ethically responsible autonomous AI systems.
-
+MemGPT addresses context limitations by transferring older information
+into archival storage and retrieving relevant memories through recency,
+importance, and relevance scoring. A-MEM, Mem0g, and Zep further improve
+memory management through semantic relationships, memory consolidation,
+and temporal validity tracking. However, persistent memory introduces
+security risks such as MemoryGraft and OEP poisoning. Our AST Sandbox
+Guardian and A-MemGuard-inspired provenance auditor mitigate these risks
+by screening unsafe code and suspicious memory writes. Together, these
+four subsystems provide a foundation for efficient, scalable, secure,
+and ethically responsible autonomous AI agents.
 ---
 
 ## How to Convert `mission-08-doc.md` to `mission-08-doc.pdf` for Moodle Submission
