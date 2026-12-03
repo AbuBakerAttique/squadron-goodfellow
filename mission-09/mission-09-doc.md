@@ -15,7 +15,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `adaptive_rag_tpu_router.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | Abdul Jalil Memon | `adaptive_rag_tpu_router.py` | PASS / VERIFIED (harness + 10 self-checks + routing and MaxSim-latency benchmark) |
 | **Communications & Protocol Officer** | `[Insert Name]` | `crag_selfrag_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | Abubaker Attique | `torchtpu_hbm_indexer.py` | PASS / VERIFIED — completed and signed off by Abubaker Attique on 27 November 2026 |
 | **Security & Ethics Sentinel** | `[Insert Name]` | `route_hijack_sentinel.py` | `[PASS / VERIFIED]` |
@@ -107,7 +107,7 @@ graph TD
 ```
 
 **Architectural Summary:**
-- `[Write 3–4 sentences explaining how query complexity gating prevents parametric compute waste, how bfloat16 ColBERT MaxSim accelerates late interaction on TPU HBM, and how CRAG strip-filtering with contradiction resolution guarantees epistemically sound responses.]`
+- The Adaptive RAG router (Part 1) scores each query before any index is touched. Below $\tau_{\text{param}} = 0.25$ it answers from the model's own weights, so trivial or mathematical questions skip retrieval entirely. In our cost model, Route A costs 74.2 ms and 160 tokens against 189.0 ms and 580 tokens for a single retrieval pass. Retrieval queries go to the ColBERT MaxSim indexer (Part 3). It keeps token embeddings in bfloat16 and scores every candidate document in one batched `einsum`. On a TPU that runs on the matrix units in HBM; on our CPU fallback we measured float32 to be faster, so the router also picks the compute dtype and candidate pool size from the detected device. Before any retrieved strip reaches the CRAG evaluator (Part 2), the route-hijack sentinel (Part 4) removes override and critique-spoofing text and caps reformulation loops at $K_{\max} = 3$. CRAG then keeps only the relevant strips, and the contradiction resolver ranks conflicting claims by authority and recency. Together these reduce the risk of answering from wrong or outdated evidence, but they do not guarantee correctness: every stage relies on lexical rules and on source metadata that is supplied, not verified.
 
 ---
 
@@ -115,8 +115,10 @@ graph TD
 
 ### Section A — Systems Architect (`adaptive_rag_tpu_router.py`)
 - **Hardware Probing & Device Telemetry:**
-  - Hardware Detected: `[e.g., torch.device("tpu") on Google Colab TPU v5e-1 / CPU Fallback with bfloat16 emulation]`
-  - Execution Backend: `[e.g., eager mode / torch.compile(backend="tpu")]`
+  - **Officer:** Abdul Jalil Memon. **Run from the `mission-09` folder:** `python adaptive_rag_tpu_router.py` (verification harness, self-checks and benchmark).
+  - Hardware Detected: **CPU fallback** (`torch.device("cpu")`), PyTorch 2.14.1+cpu, 4 threads; `torch_tpu` not installed and no CUDA GPU. We did not run on a Colab TPU, so no TPU numbers are reported.
+  - Execution Backend: **eager mode**. Embeddings are stored in `torch.bfloat16`, but on CPU the router recommends **`torch.float32` compute** and a ColBERT candidate pool of **M = 16**; on TPU/GPU it would use bfloat16 and M = 64. Both choices come from Benchmark B below.
+  - Probe order is `tpu` → `cuda` → `cpu`. The probe also falls back safely when `torch_tpu` fails to import, when `is_available()` raises, or when `is_available()` is true but `"tpu"` is not a registered device string. Stock PyTorch raises an error in `torch.device("tpu")` in that last case, and the starter crashed on it. The TPU branch of the telemetry and router is tested with a mocked device only.
 - **Adaptive RAG Query Complexity Routing Benchmark:**
 
 | Test Query | Complexity Score | Routed Path | Sub-Queries Generated | Estimated TTFT (ms) |
@@ -125,7 +127,45 @@ graph TD
 | *What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?* | `0.65` | **Route B** (Single-Step RAG) | None | `189.0 ms` |
 | *Compare the pre-collapse progenitor Sanduleak -69° 202 with SN 1987A remnant...* | `1.00` | **Route C** (Multi-Hop Loop) | 2 Sub-Queries | `499.5 ms` |
 
-- **Routing Analysis:** `[Explain how Route A bypasses unnecessary vector retrieval, saving over 60% latency and token bandwidth on purely parametric knowledge.]`
+  The table matches our run. Scores now come from the formula itself: $0.35$ for the first domain entity, $+0.15$ for each extra entity (up to two), $+0.20$ for a relational operator such as *compare* or *reconcile*, $+0.50$ when that operator joins two or more clauses, and $+0.25$ for a long open question with no known entity. The route is then chosen **only** by the briefing thresholds ($\tau_{\text{param}} = 0.25$, $\tau_{\text{agent}} = 0.70$). The Route C query is split into two sub-queries: *"Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics"* and *"how R136 UV flux ionizes the surrounding LMC filaments"*. All TTFT values come from the starter's cost model (55 / 140 / 185 ms per hop, ×1.35 off-TPU). They are estimates, not measured model latencies.
+
+- **Routing probe set (18 queries, labelled by us using the lecture's route definitions):**
+
+| Router | Correct | Errors |
+| :--- | :---: | :--- |
+| Starter draft | 14 / 18 | *"What should I bring during the meeting?"* → B ("ring" inside "bring"/"during"); *"What is the impact of SN 1987A?"* → C (one entity counted twice); *"Hello AURA…"* → B; *"Explain how a boxing ring is built."* → B |
+| Fixed router | **16 / 18** | *"Hello AURA…"* → B and *"…boxing ring…"* → B: "AURA" and "ring" are on the domain keyword list, so a keyword router cannot tell these uses apart |
+
+  The labels are ours and the set is small; it includes three deliberate lexical traps. It is a regression probe, not an accuracy estimate. Fixing the remaining two errors would need the trained classifier from Jeong et al., labelled from execution outcomes, rather than more keywords.
+
+- **Savings against static pipelines (same 18 queries, cost model):** the router sent 4 queries to Route A, 8 to B and 6 to C.
+
+| Pipeline | Total est. TTFT | Total input tokens | Adaptive saving |
+| :--- | :---: | :---: | :---: |
+| Static multi-hop (3 hops for every query) | 13,485.6 ms | 44,280 | **62.5% TTFT, 62.4% tokens** |
+| Naive RAG (one retrieval pass for every query) | 3,402.0 ms | 10,440 | −48.6% TTFT, −59.4% tokens |
+| Adaptive routing | 5,055.5 ms | 16,640 | — |
+
+- **Benchmark B: measured MaxSim latency on our CPU** (32 query tokens × 128 document tokens × 128 dims; median of 15 timings). The numbers are from the run pasted in Section 4; timings change between runs, within the ranges given below.
+
+| Candidate pool $M$ | float32 | bfloat16 | bf16 / fp32 |
+| :---: | :---: | :---: | :---: |
+| 16 | 0.48 ms | 3.35 ms | 7.0x |
+| 64 | 0.92 ms | 22.91 ms | 25.0x |
+| 256 | 3.34 ms | 71.86 ms | 21.5x |
+
+- **Routing Analysis:**
+  - **Route A avoids retrieval when the weights already hold the answer.** Per query, it costs 74.2 ms and 160 tokens, against 189.0 ms and 580 tokens for a retrieval pass. That is a **60.7% TTFT** and **72.4% token** saving on purely parametric questions. It also removes the distractor chunks that Shi et al. (2023) showed can mislead the generator. Against the static multi-hop baseline, routing saves about 62% of both latency and tokens over the probe set.
+  - **Adaptive routing is not cheaper than naive RAG on this query mix, and we report that as measured.** A third of the probe queries need multi-hop retrieval, and each hop costs more than a single pass, so adaptive routing uses about 1.6× naive RAG's estimated tokens. What that buys is a decomposed, CRAG-checked answer for the cross-era questions where a single pass returns the contradictory 1978 and post-1987 chunks. For a workload made mostly of simple lookups, the savings over naive RAG would be positive.
+  - **Hardware awareness changes the design on CPU.** BF16 halves the storage size, but on our CPU the bfloat16 `einsum` was 7–28× slower than float32 across five runs, because the CPU emulates bf16. The CPU fallback therefore stores bf16 and computes in float32. It also starts with a smaller pool (M = 16, as the lecture suggests), and `calibrate_candidate_pool()` can measure the real device: a 1 ms budget gave M = 32 or M = 64 depending on the run. On a TPU the same `einsum` would run on the bf16 matrix units; we could not measure that.
+  - **Defects fixed in the starter** (each covered by a self-check):
+    1. Keywords were matched as substrings ("bring" and "during" matched "ring").
+    2. One entity was counted twice ("SN 1987A" matched both "sn 1987a" and "1987a"; "SEC-09-LMC" also counted as "lmc"), which sent a single-entity question to the multi-hop loop.
+    3. The route was chosen by rules and the score was then clamped into that route's band (a raw 0.75 was printed as 0.65). The route now follows from the score. On correctly counted features, the new threshold rule makes the same decision as the starter's rules everywhere on the feature grid.
+    4. `planned_hops` could be 2 with only one sub-query. A single-clause comparison now gets one retrieval hop per entity.
+    5. Sub-queries beyond `max_hops` were silently dropped; they are now merged into the last hop.
+    6. `max_hops = 0` and empty queries were accepted.
+    7. A broken or partial `torch_tpu` install crashed the module.
 
 ---
 
@@ -227,7 +267,55 @@ Claim weights (alpha=0.55, lambda=0.04, current_year=2026):
 Paste the terminal output from running all four verification suites:
 
 ```text
-[Paste your terminal verification output here]
+# Part 1 - Systems Architect (Abdul Jalil Memon)
+$ python adaptive_rag_tpu_router.py
+[Architect Hardware Check] Device=cpu (Host CPU (bfloat16 Emulation Fallback)) | Backend=eager
+  storage dtype=torch.bfloat16 | compute dtype=torch.float32 | ColBERT pool M=16 | torch 2.14.1+cpu | torch_tpu installed=False
+Query: What is the speed of light c in km/s?...
+ -> Route: NO_RETRIEVAL (score=0.0, hops=0, TTFT=74.2ms)
+Query: What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Do...
+ -> Route: SINGLE_STEP_RAG (score=0.65, hops=1, TTFT=189.0ms)
+Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
+ -> Route: MULTI_HOP_AGENT (score=1.0, hops=2, TTFT=499.5ms)
+    sub-query 1: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics
+    sub-query 2: how R136 UV flux ionizes the surrounding LMC filaments
+[PASS] Part 1 Adaptive RAG TorchTPU Router verified successfully!
+
+[OK] Self-checks passed: word-boundary matching, entity de-duplication, score -> route
+     thresholds (== starter rules on the full feature grid), hops == sub-queries,
+     no dropped sub-queries, input validation, TPU probe fallbacks, baseline totals, aliases.
+
+--- Benchmark A: routing probe set (18 hand-labelled queries) ---
+  gold=A starter=A fixed=A s=0.00 hops=0 | What is the speed of light c in km/s?
+  gold=A starter=A fixed=A s=0.00 hops=0 | Calculate the Schwarzschild radius of a 20 solar mass remn
+  gold=A starter=A fixed=A s=0.00 hops=0 | Convert 160,000 light-years to parsecs.
+  gold=A starter=B fixed=B s=0.35 hops=1 | Hello AURA, how are you today?   <-- starter, fixed wrong
+  gold=A starter=B fixed=A s=0.00 hops=0 | What should I bring during the meeting?   <-- starter wrong
+  gold=A starter=B fixed=B s=0.35 hops=1 | Explain how a boxing ring is built.   <-- starter, fixed wrong
+  gold=B starter=B fixed=B s=0.65 hops=1 | What is the bolometric luminosity of Wolf-Rayet star R136a
+  gold=B starter=B fixed=B s=0.35 hops=1 | What is the exact distance to Sector SEC-09-LMC in light-y
+  gold=B starter=B fixed=B s=0.35 hops=1 | When did SN 1987A explode?
+  gold=B starter=C fixed=B s=0.55 hops=1 | What is the impact of SN 1987A?   <-- starter wrong
+  gold=B starter=B fixed=B s=0.35 hops=1 | How many neutrinos were detected from the supernova?
+  gold=B starter=B fixed=B s=0.35 hops=1 | What spectral type was Sanduleak -69 202?
+  gold=C starter=C fixed=C s=1.00 hops=2 | Compare the pre-collapse progenitor Sanduleak -69 202 with
+  gold=C starter=C fixed=C s=0.70 hops=2 | Compare SN 1987A with R136.
+  gold=C starter=C fixed=C s=1.00 hops=2 | Compare the pre-1987 blue supergiant progenitor Sanduleak 
+  gold=C starter=C fixed=C s=0.85 hops=3 | Correlate R136 ionizing UV flux with SN 1987A neutrino tim
+  gold=C starter=C fixed=C s=1.00 hops=2 | What is the difference between the Tarantula Nebula before
+  gold=C starter=C fixed=C s=0.70 hops=2 | Reconcile the 1978 catalog entry for Sanduleak -69 202 wit
+  Correct: starter 14/18 | fixed 16/18
+  Route mix: {'NO_RETRIEVAL': 4, 'SINGLE_STEP_RAG': 8, 'MULTI_HOP_AGENT': 6}
+  Estimated totals: adaptive 5055.5 ms / 16640 tok | naive RAG 3402.0 ms / 10440 tok | static 3-hop 13485.6 ms / 44280 tok
+  Savings vs static 3-hop: TTFT 62.51% | tokens 62.42% ; vs naive RAG: TTFT -48.60% | tokens -59.39%
+
+--- Benchmark B: measured MaxSim latency on cpu (32 query tok x 128 doc tok x 128 dim, median of 15) ---
+  M= 16: float32   0.482 ms | bfloat16   3.352 ms (bf16/fp32 = 7.0x)
+  M= 64: float32   0.916 ms | bfloat16  22.914 ms (bf16/fp32 = 25.0x)
+  M=256: float32   3.335 ms | bfloat16  71.863 ms (bf16/fp32 = 21.5x)
+  Calibrated candidate pool for a 1.0 ms MaxSim budget: M=64 (default for cpu: 16)
+
+# Parts 2-4: [paste the other officers' terminal output here]
 ```
 
 ---
