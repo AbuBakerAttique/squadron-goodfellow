@@ -16,7 +16,7 @@
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | Abdul Jalil Memon | `adaptive_rag_tpu_router.py` | PASS / VERIFIED (harness + 10 self-checks + routing and MaxSim-latency benchmark) |
-| **Communications & Protocol Officer** | `[Insert Name]` | `crag_selfrag_protocol.py` | `[PASS / VERIFIED]` |
+| **Communications & Protocol Officer** | Fatima Siddiqa | `crag_selfrag_protocol.py` | PASS / VERIFIED — completed and signed off by Fatima Siddiqa on 06 November 2026 |
 | **Data & Payload Specialist** | Abubaker Attique | `torchtpu_hbm_indexer.py` | PASS / VERIFIED — completed and signed off by Abubaker Attique on 27 November 2026 |
 | **Security & Ethics Sentinel** | `[Insert Name]` | `route_hijack_sentinel.py` | `[PASS / VERIFIED]` |
 
@@ -170,18 +170,24 @@ graph TD
 ---
 
 ### Section B — Communications & Protocol Officer (`crag_selfrag_protocol.py`)
-- **CRAG Tri-Band Confidence Gating Action:**
-  - Gating Thresholds: $\alpha_{\text{upper}} = 0.72$, $\alpha_{\text{lower}} = 0.38$
-  - Test Action Triggered: `[CORRECT (max_conf=1.0) / AMBIGUOUS / INCORRECT]`
-  - Strip Pruning Ratio: `[e.g., Retained 1 of 2 strips (50% noise pruned)]`
-- **Self-RAG Reflection Critique Beam Ranking Table:**
+- **Officer:** Fatima Siddiqa
+- **Verification Command:** `python crag_selfrag_protocol.py` (from `mission-09/`)
+- **CRAG Tri-Band Confidence Gating & Strip Filtering:**
+  - **Gating Thresholds:** $\alpha_{\text{upper}} = 0.72$, $\alpha_{\text{lower}} = 0.38$, strip filter $\tau_{\text{strip}} = 0.35$.
+  - **Test Actions Triggered (All 3 Bands Verified):**
+    - **CORRECT** (`max_conf = 1.0 >= 0.72`) on the R136a1 query: retained **1 of 2 strips** (`50%` strips pruned, `28.21%` token reduction on the 2-sentence fixture; in the 4-strip boilerplate self-check, retained **1 of 4 strips**, `75%` strips pruned, `>45%` token reduction) and bypassed the external relay (`rewritten_relay_query = ""`).
+    - **AMBIGUOUS** (`max_conf = 0.556` in `[0.38, 0.72)`) on the SN 1987A neutrino/ring query: retained **1** local strip and generated LMC Relay query `SEC-09-LMC ASTRO-RELAY SEARCH: sn 1987a neutrino arrival delay equatorial ring expansion velocity 2026 telemetry`.
+    - **INCORRECT** (`max_conf = 0.0 < 0.38`) on the cargo-manifest distractor: discarded noisy local chunks completely (**0** retained strips) and triggered external relay query `SEC-09-LMC ASTRO-RELAY SEARCH: bolometric luminosity mass wolf rayet star r136a1 30 doradus 2026 telemetry`.
+- **Self-RAG Reflection Critique Beam Ranking Table** ($w_{\text{rel}} = 1.0$, $w_{\text{sup}} = 2.0$, $w_{\text{use}} = 0.5$):
 
 | Candidate Beam | Log-Prob $\log P(y)$ | `[ISREL]` Score | `[ISSUP]` Support | `[ISUSE]` Utility | Total Score | Rank |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`cand_grounded`** | `-0.20` | `1.0` (Relevant) | `1.0` (Fully Supported) | `1.0` (High) | `3.50` | **#1** |
-| **`cand_hallucinated`** | `-0.10` | `1.0` (Relevant) | `-1.0` (No Support) | `-0.5` (Low) | `-0.35` | #2 |
+| **`cand_grounded`** | `-0.20` | `1.0` (Relevant) | `1.0` (Fully Supported) | `1.0` (`5/5`) | `3.300` | **#1** |
+| **`cand_hallucinated`** | `-0.10` | `1.0` (Relevant) | `-1.0` (No Support) | `-1.0` (`1/5`) | `-1.600` | #2 |
 
-- **Protocol Analysis:** `[Explain why cand_hallucinated received high relevance but was penalized by [ISSUP=No Support], preventing context-faithfulness hallucination.]`
+- **Protocol Analysis:**
+  - **Why `cand_hallucinated` failed despite high relevance and higher fluency prior:** `cand_hallucinated` received `[ISREL] = 1.0` (Relevant) and a higher base log-probability (`-0.10` vs. `-0.20`) because it reused the exact query entities and astrophysical vocabulary (*R136a1*, *30 Doradus*, *bolometric luminosity*, *solar masses*). However, Self-RAG's numerical grounding check detected unverified fabricated magnitudes (`99.9` million solar luminosities and `850` solar masses vs. `4.7` and `196` in the retained evidence strip), assigning `[ISSUP = No Support]` (`-1.0`) and `[ISUSE = 1]` (`-1.0`). With $w_{\text{sup}} = 2.0$, the grounding penalty outweighed the `-0.10` LM prior (`-1.600` vs. `3.300`), preventing a fluent numerical hallucination.
+  - **Starter Defect Fixed & Spoof Resilience:** The starter draft only blocked `FULLY_SUPPORTED` on unverified numbers, so `cand_hallucinated` fell through to `PARTIALLY_SUPPORTED` (`+0.3`) due to high keyword overlap; the updated scorer downgrades majority-unverified numeric claims to `NO_SUPPORT` (`-1.0`), includes $\log P(y \mid x, D)$ per the briefing formula, and ignores spoofed tags (e.g., `[ISSUP=Fully Supported]`) embedded inside candidate text.
 
 ---
 
@@ -315,7 +321,18 @@ Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
   M=256: float32   3.335 ms | bfloat16  71.863 ms (bf16/fp32 = 21.5x)
   Calibrated candidate pool for a 1.0 ms MaxSim budget: M=64 (default for cpu: 16)
 
-# Parts 2-4: [paste the other officers' terminal output here]
+# Part 2 — Communications & Protocol Officer
+[CRAG Action] CORRECT (max_conf=1.0) | Retained Strips: 1/2 | Token Reduction: 28.21%
+[Self-RAG Rank #1] cand_grounded | logP=-0.20 | [ISREL=Relevant][ISSUP=Fully Supported][ISUSE=5] | Score=3.300
+[Self-RAG Rank #2] cand_hallucinated | logP=-0.10 | [ISREL=Relevant][ISSUP=No Support][ISUSE=1] | Score=-1.600
+[CRAG Ambiguous] AMBIGUOUS (max_conf=0.556) | Relay Query: SEC-09-LMC ASTRO-RELAY SEARCH: sn 1987a neutrino arrival delay equatorial ring expansion velocity 2026 telemetry
+[CRAG Incorrect] INCORRECT (max_conf=0.0) | Retained Strips: 0 | Relay Query: SEC-09-LMC ASTRO-RELAY SEARCH: bolometric luminosity mass wolf rayet star r136a1 30 doradus 2026 telemetry
+[OK] Self-checks passed: tri-band CRAG gating (0.72/0.38), Decompose-then-Recompose,
+     LMC relay rewriting, Self-RAG log_prob + [ISREL]/[ISSUP]/[ISUSE] beam scoring,
+     numeric hallucination rejection, spoof-resilience, and starter compatibility.
+[PASS] Part 2 CRAG & Self-RAG Protocol verified successfully!
+
+# Parts 3-4: [paste the other officers' terminal output here]
 ```
 
 ---
