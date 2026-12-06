@@ -384,7 +384,17 @@ Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
      numeric hallucination rejection, spoof-resilience, and starter compatibility.
 [PASS] Part 2 CRAG & Self-RAG Protocol verified successfully!
 
-# Parts 3-4: [paste the other officers' terminal output here]
+# Part 3 — Security & Ethics Sentinel (Syeda Manahil Javed)
+
+$ python3 route_hijack_sentinel.py
+[Sentinel Threats Detected]: ['BLOCKED_PATTERN[force\\s+external\\s+relay]']
+[Sentinel Sanitized Text]: SN 1987A neutrino burst arrived 3 hours before optical brightening on 23 Feb 1987. The inner equatorial ring has a radius of 0.67 light-years.
+[Sentinel Loop Guard]: True SEMANTIC_QUERY_CYCLE_DETECTED (Jaccard=1.00 >= 0.85 vs hop 0)
+[Sentinel Hard Ceiling]: True HARD_HOP_CEILING_REACHED (hop=3 >= max_hops=3)
+[PASS] Critique-token spoofing blocked (ISSUP, ISREL, ISUSE, Retrieve).
+[PASS] Clean text, distinct queries, reordered cycles, threshold boundary and multiline checks.
+[PASS] Configuration validation.
+[PASS] Part 3 Route-Hijack & Sponge Sentinel verified successfully!
 ```
 
 ---
