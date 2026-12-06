@@ -18,7 +18,7 @@
 | **Systems Architect** | Abdul Jalil Memon | `adaptive_rag_tpu_router.py` | PASS / VERIFIED (harness + 10 self-checks + routing and MaxSim-latency benchmark) |
 | **Communications & Protocol Officer** | Fatima Siddiqa | `crag_selfrag_protocol.py` | PASS / VERIFIED — completed and signed off by Fatima Siddiqa on 06 November 2026 |
 | **Data & Payload Specialist** | Abubaker Attique | `torchtpu_hbm_indexer.py` | PASS / VERIFIED — completed and signed off by Abubaker Attique on 27 November 2026 |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `route_hijack_sentinel.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | Syeda Manahil Javed | `route_hijack_sentinel.py` | PASS / VERIFIED — completed and signed off by Syeda Manahil Javed on 06 December 2026 |
 
 ---
 
