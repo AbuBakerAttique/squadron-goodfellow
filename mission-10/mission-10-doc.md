@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `[Insert Name]` | `telemetry_trace_architect.py` | `[PASS / VERIFIED]` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `dual_defense_injection_protocol.py` | `[PASS / VERIFIED]` |
-| **Data & Payload Specialist** | `[Insert Name]` | `semantic_entropy_estimator.py` | `[PASS / VERIFIED]` |
+| **Data & Payload Specialist** | Abubaker Attique | `semantic_entropy_estimator.py` | PASS / VERIFIED — module checks passed on 07 December 2026 |
 | **Security & Ethics Sentinel** | `[Insert Name]` | `redteam_privilege_sentinel.py` | `[PASS / VERIFIED]` |
 
 ---
@@ -133,10 +133,20 @@ graph TD
 
 | Evaluation Scenario | Sampled Generations ($N$) | Equivalence Clusters ($|\mathcal{C}|$) | Naive Lexical Entropy (nats) | Semantic Entropy $SE(x)$ (nats) | Epistemic Gate Decision |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Case 1: Consistent Paraphrases** (Boötes Void 700 Mly, 60 galaxies) | `4` | `1` | `1.3808 nats` *(False Alarm)* | **`0.0000 nats`** | `CONFIDENT_COMMIT` |
+| **Case 1: Consistent Paraphrases** (Boötes Void 700 Mly, 60 galaxies) | `4` | `1` | `1.3801 nats` *(False Alarm)* | **`0.0000 nats`** | `CONFIDENT_COMMIT` |
 | **Case 2: Epistemic Confabulation** (Unindexed Buoy SEC-10-VOID-9) | `4` | `4` | `1.3863 nats` | **`1.3863 nats`** | `ABSTAIN_EPISTEMIC_UNCERTAINTY` |
 
-- **Mathematical Analysis:** `[Explain why Case 1 exhibits high naive lexical entropy (1.3808 nats) due to diverse surface phrasing yet collapses to a single bidirectional entailment cluster with SE(x) = 0.0000 nats, whereas Case 2 splits into 4 contradictory clusters and triggers abstention.]`
+- **Mathematical Analysis:** Case 1 has four differently worded samples with log-probabilities of -1.1 to -1.4, so none of them has probability 1 and the naive entropy over surface strings is 1.3801 nats (the maximum for four outcomes is ln 4 = 1.3863). All four state the same facts (700 million light-years, 60 galaxies), so they entail each other in both directions and fall into one cluster. Then P(C_1) = 1 and SE = 0.0000 nats, so the gate returns `CONFIDENT_COMMIT`. The naive measure would have been a false alarm. Case 2 has four samples with equal log-probabilities and different distances and transponder counts (or a negated "not active ... zero transponders" claim). Their numeric anchors or polarity conflict, so no two merge: four clusters of probability 0.25 each, SE = ln 4 = 1.3863 nats, above the 0.85 threshold, so the gate returns `ABSTAIN_EPISTEMIC_UNCERTAINTY`. Here naive and semantic entropy coincide because every sample is its own meaning.
+
+- **How the entailment check works, and its limits:** the starter does not run an NLI model. `check_bidirectional_entailment` is a rule-based proxy: it rejects a pair when the numeric anchors differ or when only one text contains a negation marker, and otherwise requires at least 45% content-token overlap. Clustering compares each sample to the first member of a cluster, so the result can depend on sample order. This is a toy approximation of Farquhar et al. (Nature 2024), not a trained entailment model. Reported entropies depend on these rules and on the supplied log-probabilities; they are not measurements of a real model.
+
+- **Defects fixed in the starter** (each now has a self-check in the module):
+  1. `"void"` was a negation marker, so a paraphrase that dropped the word "Void" (a domain name, as in "Boötes Void" and `SEC-10-VOID-9`) was split from its meaning-equivalent twin and inflated SE.
+  2. Numbers were compared as text, so `1.25` and `1.250`, or `1,250` and `1250`, counted as a contradiction. They are now canonicalised before comparison.
+  3. Spelled-out numbers were ignored, so "sixty galaxies" and "forty galaxies" were merged into one cluster. Number words up to ninety are now converted to numeric anchors.
+  4. Opposite-meaning pairs with otherwise identical wording ("online"/"offline", "active"/"inactive") were merged because their token overlap was high. A small antonym list now separates them. It is not exhaustive.
+  5. An empty sample list raised an unexplained `max()` error, and a `NaN` log-probability silently gave SE = 0 and a `CONFIDENT_COMMIT`. Both are now rejected with a `ValueError`.
+  6. Added a check with unequal cluster weights (P = 0.7 and 0.3, SE = 0.6109 nats, below the gate) to confirm the probability weighting, since the two starter cases only test equal weights.
 
 ---
 
@@ -158,7 +168,14 @@ graph TD
 Paste the terminal output from running all four verification suites:
 
 ```text
-[Paste your terminal verification output here]
+# Part 3 — Data & Payload Specialist (Abubaker Attique)
+$ python3 semantic_entropy_estimator.py
+[Case 1: Consistent Paraphrases] Clusters=1 | SE=0.0 nats | NaiveLexical=1.3801 nats | Decision=CONFIDENT_COMMIT
+[Case 2: Epistemic Confabulation] Clusters=4 | SE=1.3863 nats | Decision=ABSTAIN_EPISTEMIC_UNCERTAINTY
+[PASS] Self-checks: negation, numeric canonicalisation, number words, antonyms, input validation, weighted SE.
+[PASS] Part 3 Semantic Entropy Estimator verified successfully!
+
+[Parts 1, 2 and 4: paste output from the other officers here]
 ```
 
 ---
