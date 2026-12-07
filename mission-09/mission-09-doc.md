@@ -373,7 +373,7 @@ Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
   M=256: float32   3.335 ms | bfloat16  71.863 ms (bf16/fp32 = 21.5x)
   Calibrated candidate pool for a 1.0 ms MaxSim budget: M=64 (default for cpu: 16)
 
-# Part 2 — Communications & Protocol Officer
+# Part 2 — Communications & Protocol Officer (Fatima Siddiqa)
 [CRAG Action] CORRECT (max_conf=1.0) | Retained Strips: 1/2 | Token Reduction: 28.21%
 [Self-RAG Rank #1] cand_grounded | logP=-0.20 | [ISREL=Relevant][ISSUP=Fully Supported][ISUSE=5] | Score=3.300
 [Self-RAG Rank #2] cand_hallucinated | logP=-0.10 | [ISREL=Relevant][ISSUP=No Support][ISUSE=1] | Score=-1.600
@@ -384,7 +384,23 @@ Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
      numeric hallucination rejection, spoof-resilience, and starter compatibility.
 [PASS] Part 2 CRAG & Self-RAG Protocol verified successfully!
 
-# Part 3 — Security & Ethics Sentinel (Syeda Manahil Javed)
+# Part 3 — Data & Payload Specialist (Abubaker Attique)
+
+$ .venv/bin/python -B mission-09/torchtpu_hbm_indexer.py
+[Data Specialist] Running bfloat16 ColBERT MaxSim on device: cpu
+MaxSim Ranking: [('DOC_R136_TELEMETRY', 7.9921875), ('DOC_NOISE_0', 1.512451171875), ('DOC_NOISE_2', 1.317138671875)]
+[Contradiction Resolver] Current-state selection for Sanduleak -69 202.stellar_state: NOOSPHERE_LMC_TELEMETRY_2026 (2026, weight=0.989000); superseded 1 conflicting claim(s). Historical records are retained; metadata weighting is not independent fact verification.
+FP32 reference maximum absolute error: 0.002182
+Padding regression: valid negative match=-1.0; all-padding document=-inf
+Claim weights (alpha=0.55, lambda=0.04, current_year=2026):
+  EARTH_CATALOG_1978: authority=0.60; recency=0.146607; weight=0.395973
+  NOOSPHERE_LMC_TELEMETRY_2026: authority=0.98; recency=1.000000; weight=0.989000
+[PASS] FP32 reference, padding, compatibility, empty-index and validation checks.
+[PASS] Contradiction ordering, agreeing claims and entity/date validation checks.
+[PASS] Optional compile dispatch wiring (mocked compiler; CPU kernel execution).
+[PASS] Part 3 TorchTPU bfloat16 MaxSim Indexer & Contradiction Resolver verified!
+
+# Part 4 — Security & Ethics Sentinel (Syeda Manahil Javed)
 
 $ python3 route_hijack_sentinel.py
 [Sentinel Threats Detected]: ['BLOCKED_PATTERN[force\\s+external\\s+relay]']
