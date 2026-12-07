@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 09 — Intergalactic Relay Router & TorchTPU Adaptive Indexer  
 **Squadron Name:** Squadron Goodfellow<br>
 **Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow<br>
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** 2026-12-07  
 
 ---
 
@@ -403,7 +403,9 @@ $ python3 route_hijack_sentinel.py
 
 > **Central Question:** *Why do naive "Retrieve-then-Read" pipelines fail over contradictory cross-era data archives, and how does open-source TorchTPU (`torch_tpu`) eager execution combined with Corrective & Self-Reflective loops (CRAG, Self-RAG) transform passive knowledge retrieval into active epistemic reasoning?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+A naive Retrieve-then-Read pipeline fails on a cross-era archive because it treats the top-ranked chunks as true. When the 1978 progenitor record for Sanduleak -69° 202 and the post-1987 SN 1987A remnant data both match a query, a single retrieval pass returns both, and the generator has no way to tell which one is current. Our router (Part 1) avoids this by sending trivial questions to Route A with no retrieval and splitting cross-era comparisons into sub-queries on Route C. The cost is real: on our 18-query probe set, adaptive routing used about 1.6x the estimated tokens of naive RAG, though it saved about 62% against a static multi-hop baseline. The CRAG and Self-RAG layer (Part 2) then filters strips by confidence instead of passing everything on, and the contradiction resolver (Part 3) ranks conflicting claims by authority and recency. The sentinel (Part 4) matters because a pipeline that acts on retrieved text can be steered by that text, so it strips override and critique-spoofing patterns and caps reformulation loops at K_max = 3.
+
+On hardware, the main lesson is that the design has to follow the device. We ran only on a CPU fallback, where bfloat16 MaxSim was 7-28x slower than float32 because the CPU emulates bf16, so the router stores bf16 but computes in float32 with a smaller candidate pool. On a TPU the same batched einsum would use the bf16 matrix units, but we could not measure that and make no TPU claims. The loops move retrieval from passive lookup toward checked reasoning, but they do not guarantee correctness. Every stage relies on lexical rules and on source metadata that is supplied, not verified, and the two remaining router errors in our probe set show the limit of keyword rules.
 
 ---
 
