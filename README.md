@@ -29,6 +29,8 @@ Team repository for **Conversational Artificial Intelligence — Winter Semester
 | 09 | The Tarantula Relay & The TorchTPU Epistemic Router | [Mission 9](mission-09/) |
 | 10 | The Void Mirror, Semantic Entropy & The Dual-Defense Shield Wall | [Mission 10](mission-10/) |
 | 11 | Andromeda Swarm Nexus — Multi-Agent Topologies, Handoff Contracts & Deadlock Defense | [Mission 11](mission-11/) |
+| 12 | Triangulum Universal Tool Gateway — Model Context Protocol (MCP `2026-07-28`) | [Mission 12](mission-12/) |
+| 13 | Sombrero Federated Discovery & Skill Exchange — A2A v1.0 & `SKILL.md` | [Mission 13](mission-13/) |
 
 Each mission folder contains its own briefing and instructions.
 
@@ -56,7 +58,7 @@ The following general instructions are reproduced from the [instructor’s READM
 
 ## Mission Sign-offs
 
-Mission 1 approvals are preserved from the previous root README. Mission 2 boxes reflect the current checklist in its mission README; they do not establish completion of the integrated solution or portal submission. Missions 7–11 are awaiting sign-off. Each officer confirms their own approval before submission.
+Mission 1 approvals are preserved from the previous root README. Mission 2 boxes reflect the current checklist in its mission README; they do not establish completion of the integrated solution or portal submission. Missions 10–13 are awaiting sign-off. Each officer confirms their own approval before submission.
 
 ### Mission 01
 
@@ -129,6 +131,20 @@ Mission 1 approvals are preserved from the previous root README. Mission 2 boxes
 - [ ] Abdul Jalil Memon — Systems Architect / Lead Engineer
 
 ### Mission 11
+
+- [ ] Abubaker Attique — Data & Payload Specialist
+- [ ] Fatima Siddiqa — Communications & Protocol Officer
+- [ ] Syeda Manahil Javed — Security & Ethics Sentinel
+- [ ] Abdul Jalil Memon — Systems Architect / Lead Engineer
+
+### Mission 12
+
+- [ ] Abubaker Attique — Data & Payload Specialist
+- [ ] Fatima Siddiqa — Communications & Protocol Officer
+- [ ] Syeda Manahil Javed — Security & Ethics Sentinel
+- [ ] Abdul Jalil Memon — Systems Architect / Lead Engineer
+
+### Mission 13
 
 - [ ] Abubaker Attique — Data & Payload Specialist
 - [ ] Fatima Siddiqa — Communications & Protocol Officer
