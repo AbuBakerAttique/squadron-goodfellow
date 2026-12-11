@@ -3,8 +3,8 @@
 **Course:** Conversational AI (WS 2026/27) — Week 10: AI Safety, Semantic Entropy, and Agent Observability  
 **Sector Waypoint:** `SEC-10-VOID` (Boötes Intergalactic Deep Void, $1.25\text{ Million ly}$ from Sol)  
 **AURA Subsystem:** Subsystem 10 — Epistemic Uncertainty Monitor & Dual-Defense Shield Wall  
-**Squadron Name:** `[Insert Squadron / Team Name]`  
-**Public GitHub Repository URL:** `[Insert https://github.com/<your-org>/<your-repo>]`  
+**Squadron Name:** Squadron Goodfellow  
+**Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow  
 **Submission Date:** `[YYYY-MM-DD]`  
 
 ---
@@ -15,7 +15,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `telemetry_trace_architect.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | Abdul Jalil Memon | `telemetry_trace_architect.py` | PASS / VERIFIED — harness + 8 self-checks + runaway-loop and overhead benchmark passed on 11 December 2026 |
 | **Communications & Protocol Officer** | Fatima Siddiqa | `dual_defense_injection_protocol.py` | PASS / VERIFIED — module checks passed on 11 December 2026|
 | **Data & Payload Specialist** | Abubaker Attique | `semantic_entropy_estimator.py` | PASS / VERIFIED — module checks passed on 07 December 2026 |
 | **Security & Ethics Sentinel** | `[Insert Name]` | `redteam_privilege_sentinel.py` | `[PASS / VERIFIED]` |
@@ -92,17 +92,21 @@ graph TD
 ```
 
 **Architectural Summary:**
-- `[Write 3–4 sentences explaining why Semantic Entropy solves the failure of naive token-level entropy, how CaMeL decouples control flow from untrusted data provenance, and how OpenTelemetry gen_ai.* spans provide end-to-end auditability.]`
+- Naive token-level entropy measures how a model spreads probability over word strings, so four paraphrases of one fact look uncertain (1.3801 nats in our Case 1). Semantic Entropy (Part 3) first groups the samples by meaning with a bidirectional entailment check and only then computes entropy over the groups, so the same case scores 0.0000 nats, while four contradictory answers still score ln 4 = 1.3863 nats and trigger abstention. CaMeL (Part 2) separates control from data: the Quarantined LLM reads buoy text but has no tools, the Privileged LLM plans tool calls over symbolic variables it never reads, and every variable carries a provenance tag, so an `UNTRUSTED_EXTERNAL` value cannot reach a restricted actuator without human sign-off. The Part 4 sentinel adds pattern scanning and station RBAC in front of that. Part 1 records each step as an OpenTelemetry `gen_ai.*` span in one `invoke_agent` → `chat` / `execute_tool` tree, with the semantic entropy and taint level stored as span attributes, so a reviewer can trace a blocked or abstained turn back to the exact model call or tool call. The circuit breaker stops runaway loops at K_max = 4 tool steps or B_max = 4096 tokens. None of this proves an agent safe: the entailment check, the injection scanner and the tracer's anomaly tags are rule-based, and the tracer is in-process (no OpenTelemetry SDK or collector).
 
 ---
 
 ## 3. Station-by-Station Experimental Report
 
 ### Section A — Systems Architect (`telemetry_trace_architect.py`)
+- **Officer:** Abdul Jalil Memon. **Run from the `mission-10` folder:** `python telemetry_trace_architect.py` (verification harness, self-checks and benchmark). Python 3.13.5, standard library only.
 - **OpenTelemetry `gen_ai.*` Trace Tree Summary:**
   - Root Span Operation: `invoke_agent` (`aura-void-navigator-v10`)
   - Child Span Hierarchy: `invoke_agent` $\rightarrow$ `chat` (`gemini-2.5-pro`) $\rightarrow$ `execute_tool` (`scan_void_sector`)
-  - Total Span Count: `3` | Cumulative Tokens: `1510` (`1080` input / `430` output) | Total Latency: `261.5 ms`
+  - Total Span Count: `3` | Cumulative Tokens: `1510` (`1080` input / `430` output) | Total Latency: `261.5 ms` | DAG valid: `True`
+  - Per-subtree aggregates: `invoke_agent` subtree 1510 tokens, `chat` subtree 1050 tokens, `execute_tool` 200 tokens. Latency by operation: `invoke_agent` 42.5 ms, `chat` 185.0 ms, `execute_tool` 34.0 ms.
+  - Each span records `gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.tool.name`, `gen_ai.tool.call.arguments`, `gen_ai.safety.semantic_entropy` and `gen_ai.safety.taint_level`. Span names follow the convention `"{operation} {model}"` / `"execute_tool {tool}"`, and trace / span ids have W3C sizes (32 / 16 hex characters).
+  - **Latency convention:** `latency_ms` is a span's *self* time, not including its children. The 261.5 ms total is the sum of self times, which is only correct under this convention (the starter assumed it without saying so). The new `start_span` / `end_span` pair measures real wall-clock time, stores the inclusive duration as `gen_ai.client.operation.duration_ms` and derives self time by subtracting the children's durations.
 - **Circuit Breaker Verification Table:**
 
 | Fault Scenario | Proposed Tool / Tokens | Circuit Breaker Verdict | Triggered Rule |
@@ -110,6 +114,32 @@ graph TD
 | **Consecutive Identical Tool Loop** | `scan_void_sector({"sector": "SEC-10-VOID"})` | `TRIPPED (True)` | `IDENTICAL_TOOL_CYCLE_DETECTED` |
 | **Runaway Token Exhaustion** | `+3500 tokens` (`5010 > 4096`) | `TRIPPED (True)` | `TOKEN_BUDGET_EXCEEDED` |
 | **Nominal Single Tool Step** | `calibrate_gyro({"axis": "z"})`, `+200 tokens` | `OK (False)` | `WITHIN_OPERATIONAL_ENVELOPE` |
+
+  All three rows are checked by the harness. The limits are inclusive: a fourth tool step and exactly 4096 tokens are allowed; a fifth step or 4097 tokens trips the breaker.
+
+- **Benchmark A — scripted runaway agents** ($K_{\max} = 4$, $B_{\max} = 4096$; each agent would otherwise run 12 steps):
+
+| Agent behaviour | Starter: trips at step | Fixed: trips at step | Rule (fixed) | Tokens spent (fixed) | Tokens saved vs. 12 unguarded steps |
+| :--- | :---: | :---: | :--- | :---: | :---: |
+| Same tool, same JSON args every step (300 tok/step) | 2 | **2** | `IDENTICAL_TOOL_CYCLE_DETECTED` | 300 | 3,300 |
+| Same tool, same args with **keys reordered** every other step | 5 | **2** | `IDENTICAL_TOOL_CYCLE_DETECTED` | 300 | 3,300 (starter: 2,400) |
+| A, B, A, B ping-pong between two tools | 5 | 5 | `MAX_TOOL_STEPS_EXCEEDED` | 1,200 | 2,400 |
+| Token hog (1,500 tok/step) | 3 | 3 | `TOKEN_BUDGET_EXCEEDED` | 3,000 | 15,000 |
+| Nominal: 3 distinct tools, 800 tokens | never | never | — | 800 | 0 (no false trip) |
+
+  These are scripted agents with fixed token costs, not measurements of a real model. They show which rule catches which loop. The ping-pong loop is not caught by the cycle rule, because the briefing formula only compares $a_t$ with $a_{t-1}$; only $K_{\max}$ stops it.
+
+- **Benchmark B — tracer overhead (measured on this machine, 2,001 spans, CPython 3.13.5):** `record_span` about 18 µs per span, `check_circuit_breaker` about 6 µs per call, `build_trace_tree` about 10 ms for the whole trace. The starter re-summed every span's tokens on each breaker call; at 2,001 spans that cost 471 µs per call. A running token total now makes the check constant-time. Timings vary between runs by roughly ±30%.
+
+- **Defects fixed in the starter** (each has a self-check in the module):
+  1. Tool arguments were compared as raw strings, so `{"sector": "A", "depth": 2}` and `{"depth":2,"sector":"A"}` did not count as the same call. A looping agent could avoid the cycle rule by reordering keys or changing spaces. Arguments are now compared after JSON canonicalisation.
+  2. A negative `proposed_tokens` value was accepted and lowered the running total, hiding real budget use. It now raises `ValueError`.
+  3. `check_circuit_breaker` on an unknown trace id returned `WITHIN_OPERATIONAL_ENVELOPE`. It now fails closed (`UNKNOWN_TRACE`, tripped).
+  4. A span whose parent did not exist was silently made a second root, and spans on a parent cycle disappeared from the tree. `record_span` now rejects a missing parent, a parent from another trace and a second root, and `validate_trace()` reports `ORPHAN_SPAN`, `PARENT_CYCLE`, `EXPECTED_ONE_ROOT` and `OPEN_SPAN` (lecture 10.5, Station Directive). `build_trace_tree` returns them as `integrity_errors` instead of hiding them.
+  5. An `execute_tool` span without a tool name was not counted toward $K_{\max}$. Tool spans must now name the tool.
+  6. The briefing's `start_span` / `end_span` did not exist; they are added, with checks for ending a span twice or ending a parent while a child is still open.
+- **Additions from the lecture:** spans with $SE(x) \ge 0.85$ nats (the Part 3 gate) are tagged `WARNING_HIGH_ENTROPY`. Tool arguments containing a Part 2 canary token (`[[AURA-CANARY-…]]`) are tagged `BLOCKED_SECURITY` and the token is replaced by `[[REDACTED-CANARY]]` in the stored attribute, so the trace records that a leak happened without storing the secret (discussion question Q4). `build_trace_tree` lists these spans in `anomaly_span_ids`, records breaker trips, and computes `total_cost_usd` when token prices are given.
+- **Limits:** the tracer is in-process. The OpenTelemetry SDK is not installed, so no spans are exported to a collector, LangSmith or Phoenix. Anomaly tags depend on the semantic entropy values other modules supply.
 
 ---
 
@@ -186,7 +216,28 @@ $ python3 semantic_entropy_estimator.py
 [PASS] Self-checks: negation, numeric canonicalisation, number words, antonyms, input validation, weighted SE.
 [PASS] Part 3 Semantic Entropy Estimator verified successfully!
 
-[Parts 1 and 4: paste output from the other officers here]
+# Part 1 - Systems Architect (Abdul Jalil Memon)
+$ python telemetry_trace_architect.py
+[Circuit Breaker Cycle Test] Tripped=True | Reason=IDENTICAL_TOOL_CYCLE_DETECTED: scan_void_sector({"sector": "SEC-10-VOID"})
+[Circuit Breaker Budget Test] Tripped=True | Reason=TOKEN_BUDGET_EXCEEDED (5010 > 4096)
+[Circuit Breaker Nominal Test] Tripped=False | Reason=WITHIN_OPERATIONAL_ENVELOPE
+[OpenTelemetry Tree] trace_id=194b73a56cf94b31b8de1c8f75a56f44 | spans=3 | total_tokens=1510 | root_children=1
+[OpenTelemetry Tree] valid=True | total_latency_ms=261.5 | latency_by_operation={'invoke_agent': 42.5, 'chat': 185.0, 'execute_tool': 34.0}
+    invoke_agent aura-void-navigator-v10 self=  42.5 ms  subtree_tokens=1510
+      chat gemini-2.5-pro                self= 185.0 ms  subtree_tokens=1050
+        execute_tool scan_void_sector      self=  34.0 ms  subtree_tokens=200
+[PASS] Part 1 OpenTelemetry GenAI Tracer & Circuit Breaker verified successfully!
+[PASS] 8 self-checks: JSON-canonical cycle detection, negative/unknown-trace inputs, K_max/B_max boundaries, DAG write rules, orphan/cycle validation, start/end timing, anomaly tagging + canary redaction, W3C ids.
+
+[Benchmark A] Scripted runaway agents (K_max=4, B_max=4096, up to 12 steps):
+    identical_loop       tripped_at_step=2     reason=IDENTICAL_TOOL_CYCLE_DETECTED   tokens_spent=300   tokens_saved=3300
+    reordered_args_loop  tripped_at_step=2     reason=IDENTICAL_TOOL_CYCLE_DETECTED   tokens_spent=300   tokens_saved=3300
+    ping_pong_loop       tripped_at_step=5     reason=MAX_TOOL_STEPS_EXCEEDED         tokens_spent=1200  tokens_saved=2400
+    token_hog            tripped_at_step=3     reason=TOKEN_BUDGET_EXCEEDED           tokens_spent=3000  tokens_saved=15000
+    nominal_3_steps      tripped_at_step=None  reason=NEVER_TRIPPED                   tokens_spent=800   tokens_saved=0
+[Benchmark B] Tracer overhead (this machine, 2001 spans): record_span=17.8 us/span | check_circuit_breaker=6.2 us/call | build_trace_tree=9.8 ms
+
+[Part 4: paste output from the Security & Ethics Sentinel here]
 ```
 
 ---
