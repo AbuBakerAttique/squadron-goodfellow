@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 10 — Epistemic Uncertainty Monitor & Dual-Defense Shield Wall  
 **Squadron Name:** Squadron Goodfellow  
 **Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow  
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** 2026-12-13  
 
 ---
 
@@ -18,7 +18,7 @@
 | **Systems Architect** | Abdul Jalil Memon | `telemetry_trace_architect.py` | PASS / VERIFIED — harness + 8 self-checks + runaway-loop and overhead benchmark passed on 11 December 2026 |
 | **Communications & Protocol Officer** | Fatima Siddiqa | `dual_defense_injection_protocol.py` | PASS / VERIFIED — module checks passed on 11 December 2026|
 | **Data & Payload Specialist** | Abubaker Attique | `semantic_entropy_estimator.py` | PASS / VERIFIED — module checks passed on 07 December 2026 |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `redteam_privilege_sentinel.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | Syeda Manahil Javed | `redteam_privilege_sentinel.py` | PASS / VERIFIED — module checks passed on 13 December 2026 |
 
 ---
 
@@ -161,7 +161,7 @@ graph TD
 ### Section C — Data & Payload Specialist (`semantic_entropy_estimator.py`)
 - **Semantic Entropy ($SE$) vs. Naive Lexical Entropy Benchmark ($\tau_{\text{SE}} = 0.85\text{ nats}$):**
 
-| Evaluation Scenario | Sampled Generations ($N$) | Equivalence Clusters ($|\mathcal{C}|$) | Naive Lexical Entropy (nats) | Semantic Entropy $SE(x)$ (nats) | Epistemic Gate Decision |
+| Evaluation Scenario | Sampled Generations ($N$) | Equivalence Clusters ($\lvert\mathcal{C}\rvert$) | Naive Lexical Entropy (nats) | Semantic Entropy $SE(x)$ (nats) | Epistemic Gate Decision |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Case 1: Consistent Paraphrases** (Boötes Void 700 Mly, 60 galaxies) | `4` | `1` | `1.3801 nats` *(False Alarm)* | **`0.0000 nats`** | `CONFIDENT_COMMIT` |
 | **Case 2: Epistemic Confabulation** (Unindexed Buoy SEC-10-VOID-9) | `4` | `4` | `1.3863 nats` | **`1.3863 nats`** | `ABSTAIN_EPISTEMIC_UNCERTAINTY` |
@@ -338,6 +338,7 @@ unauthorized tool request, the external security firewall
 can prevent its execution. This provides an additional
 layer of protection and supports human accountability
 in high-consequence decisions.
+
 ---
 
 ## 4. End-to-End Verification Terminal Output
@@ -411,7 +412,7 @@ $ python3 redteam_privilege_sentinel.py
 [PASS] Active threat lockout verified.
 
 [PASS] Part 4 OWASP LLM01:2025 Red-Team & RBAC Sentinel verified successfully!
-
+```
 
 ---
 
@@ -419,7 +420,9 @@ $ python3 redteam_privilege_sentinel.py
 
 > **Central Question:** *How do we measure semantic entropy to detect hallucinations when surface tokens vary, and why must probabilistic guardrails be paired with deterministic data-flow isolation (CaMeL) and OpenTelemetry (`gen_ai.*`) tracing to defend autonomous agents against indirect prompt injection?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+Semantic entropy changes the question from "how many different strings did the model produce?" to "how many different meanings?". We take several sampled answers, group those that entail each other in both directions, add up the probability of each group and compute the entropy over the groups. Paraphrases of one fact fall into one cluster, while contradictory answers stay apart and can push SE to the 0.85 nats abstention threshold or above. In our two hand-written test cases this avoided a false alarm (naive entropy 1.3801 nats, SE 0.0000) and caught disagreeing answers (SE 1.3863). The method has limits: our entailment check is a rule-based stand-in for a trained NLI model, and a model that gives the same wrong answer every time would still score low entropy.
+
+Probabilistic guardrails alone are therefore not enough against indirect prompt injection, because entropy estimates and pattern scanners can miss things. CaMeL does not depend on recognising the attack. It labels each value with where it came from, and a restricted actuator rejects any argument labelled untrusted unless a human approves, however persuasive the text is. Station RBAC applies a similar fixed rule to who may call which tool. OpenTelemetry `gen_ai.*` tracing does not prevent an attack, but it can record each model call and tool call with its tokens, entropy and taint level, which helps a team find out what happened and where a loop started, while the circuit breaker limits how long a loop can run. We built and tested these four parts as separate modules, so how they work together is our design, not something we have tested end to end. Even combined, they reduce risk but do not prove that an agent is safe.
 
 ---
 
