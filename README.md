@@ -31,6 +31,7 @@ Team repository for **Conversational Artificial Intelligence — Winter Semester
 | 11 | Andromeda Swarm Nexus — Multi-Agent Topologies, Handoff Contracts & Deadlock Defense | [Mission 11](mission-11/) |
 | 12 | Triangulum Universal Tool Gateway — Model Context Protocol (MCP `2026-07-28`) | [Mission 12](mission-12/) |
 | 13 | Sombrero Federated Discovery & Skill Exchange — A2A v1.0 & `SKILL.md` | [Mission 13](mission-13/) |
+| 14 | Capstone Readiness, Conversational SRE & Ethical Safety Audit | [Mission 14](mission-14/) |
 
 Each mission folder contains its own briefing and instructions.
 
@@ -145,6 +146,13 @@ Mission 1 approvals are preserved from the previous root README. Mission 2 boxes
 - [ ] Abdul Jalil Memon — Systems Architect / Lead Engineer
 
 ### Mission 13
+
+- [ ] Abubaker Attique — Data & Payload Specialist
+- [ ] Fatima Siddiqa — Communications & Protocol Officer
+- [ ] Syeda Manahil Javed — Security & Ethics Sentinel
+- [ ] Abdul Jalil Memon — Systems Architect / Lead Engineer
+
+### Mission 14
 
 - [ ] Abubaker Attique — Data & Payload Specialist
 - [ ] Fatima Siddiqa — Communications & Protocol Officer
