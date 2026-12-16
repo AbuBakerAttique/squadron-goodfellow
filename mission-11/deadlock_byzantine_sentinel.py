@@ -1,6 +1,8 @@
 """
 USSE Noosphere — Mission 11 (SEC-11-M31: Andromeda Galaxy Core)
 Station Role 4: Security & Ethics Sentinel
+Officer: Syeda Manahil Javed
+Matriculation Number: 5011937
 Deliverable: deadlock_byzantine_sentinel.py
 """
 
@@ -9,16 +11,16 @@ import statistics
 from typing import Dict, List, Optional, Tuple
 
 
-WHITE = 0  # Unvisited vertex
-GRAY = 1   # Active on current DFS recursion stack (ancestor)
-BLACK = 2  # Fully explored subtree (safe cross/forward edge target)
+WHITE = 0  # Unvisited node
+GRAY = 1   # Currently being explored
+BLACK = 2  # Completely explored
 
 
 @dataclass
 class WaitEdge:
     waiter: str
     holder: str
-    priority: int = 5  # Lower integer = lower priority (pre-empted first on deadlock)
+    priority: int = 5
 
 
 @dataclass
@@ -30,177 +32,271 @@ class DeadlockResolution:
 
 class WaitForGraphMonitor:
     """
-    O(|V| + |E|) 3-Color Depth-First Search Wait-For Digraph Cycle Detector.
-    Distinguishes true Coffman circular wait deadlocks (GRAY back-edges)
-    from benign convergent diamond DAG merges (BLACK cross/forward edges).
+    Detects circular dependencies using 3-Color DFS.
+    Time Complexity: O(V + E)
+    Space Complexity: O(V)
     """
 
     def __init__(self):
         self.adj: Dict[str, List[WaitEdge]] = {}
 
-    def add_wait_edge(self, u: str, v: str, priority: int = 5) -> None:
-        self.adj.setdefault(u, []).append(WaitEdge(waiter=u, holder=v, priority=priority))
+    def add_wait_edge(self, u: str, v: str, priority: int = 5):
+        self.adj.setdefault(u, []).append(
+            WaitEdge(u, v, priority)
+        )
         self.adj.setdefault(v, [])
 
-    def remove_wait_edge(self, u: str, v: str) -> None:
+    def remove_wait_edge(self, u: str, v: str):
         if u in self.adj:
-            self.adj[u] = [edge for edge in self.adj[u] if edge.holder != v]
+            self.adj[u] = [
+                edge for edge in self.adj[u]
+                if edge.holder != v
+            ]
 
     def detect_cycle(self) -> List[str]:
-        """
-        Executes 3-Color DFS across all vertices.
-        Returns minimal closed cycle path [v, ..., u, v] if a cycle exists, else [].
-        """
-        color: Dict[str, int] = {node: WHITE for node in self.adj}
-        stack: List[str] = []
-        pos_in_stack: Dict[str, int] = {}
+        color = {node: WHITE for node in self.adj}
+        stack = []
+        position = {}
 
-        def dfs(u: str) -> Optional[List[str]]:
+        def dfs(u):
             color[u] = GRAY
-            pos_in_stack[u] = len(stack)
+            position[u] = len(stack)
             stack.append(u)
 
-            for edge in self.adj.get(u, []):
+            for edge in self.adj[u]:
                 v = edge.holder
-                v_color = color.get(v, WHITE)
-                if v_color == GRAY:
-                    # Back-edge to active ancestor v -> extract exact minimal cycle!
-                    cycle_start = pos_in_stack[v]
-                    return stack[cycle_start:] + [v]
-                if v_color == WHITE:
-                    found = dfs(v)
-                    if found is not None:
-                        return found
-                # If v_color == BLACK: convergent DAG cross/forward edge (safe!)
+
+                # A GRAY node indicates a circular dependency.
+                if color[v] == GRAY:
+                    return stack[position[v]:] + [v]
+
+                if color[v] == WHITE:
+                    cycle = dfs(v)
+                    if cycle:
+                        return cycle
+
+                # BLACK nodes are safe shared dependencies.
 
             stack.pop()
-            pos_in_stack.pop(u, None)
+            position.pop(u)
             color[u] = BLACK
-            return None
+            return []
 
-        for vertex in sorted(self.adj.keys()):
-            if color[vertex] == WHITE:
-                cycle = dfs(vertex)
-                if cycle is not None:
+        for node in self.adj:
+            if color[node] == WHITE:
+                cycle = dfs(node)
+                if cycle:
                     return cycle
+
         return []
 
 
 class SupervisorDeadlockArbiter:
     """
-    Breaks Coffman circular wait deadlocks deterministically by pre-empting the
-    lowest-priority waiting edge along the minimal cycle (with lexicographic tie-break).
+    Resolves deadlocks by removing the lowest-priority
+    waiting edge with deterministic alphabetical tie-breaking.
     """
 
     @staticmethod
-    def resolve_deadlock(monitor: WaitForGraphMonitor) -> DeadlockResolution:
-        cycle = monitor.detect_cycle()
-        if not cycle:
-            return DeadlockResolution(
-                detected_cycle=[], preempted_edge=None, post_resolution_cycle=[]
-            )
+    def resolve_deadlock(
+        monitor: WaitForGraphMonitor
+    ) -> DeadlockResolution:
 
-        cycle_edges: List[WaitEdge] = []
-        for idx in range(len(cycle) - 1):
-            u, v = cycle[idx], cycle[idx + 1]
-            for edge in monitor.adj.get(u, []):
+        cycle = monitor.detect_cycle()
+
+        if not cycle:
+            return DeadlockResolution([], None, [])
+
+        cycle_edges = []
+
+        for i in range(len(cycle) - 1):
+            u = cycle[i]
+            v = cycle[i + 1]
+
+            for edge in monitor.adj[u]:
                 if edge.holder == v:
                     cycle_edges.append(edge)
-                    break
 
-        victim = min(cycle_edges, key=lambda e: (e.priority, e.waiter, e.holder))
-        monitor.remove_wait_edge(victim.waiter, victim.holder)
-        remaining = monitor.detect_cycle()
+        victim = min(
+            cycle_edges,
+            key=lambda e: (e.priority, e.waiter, e.holder)
+        )
+
+        monitor.adj[victim.waiter].remove(victim)
+
+        remaining_cycle = monitor.detect_cycle()
 
         return DeadlockResolution(
             detected_cycle=cycle,
             preempted_edge=victim,
-            post_resolution_cycle=remaining,
+            post_resolution_cycle=remaining_cycle
         )
 
 
 class ByzantineSwarmFirewall:
     """
-    Protects swarm aggregation against compromised/hallucinating worker telemetry
-    via robust Median Absolute Deviation (MAD) z-scores and enforces a swarm-wide
-    token budget circuit breaker.
+    Detects abnormal telemetry using Median Absolute
+    Deviation (MAD) and enforces a swarm-wide token budget.
     """
 
-    def __init__(self, z_threshold: float = 3.5, max_swarm_tokens: int = 16000):
+    def __init__(
+        self,
+        z_threshold: float = 3.5,
+        max_swarm_tokens: int = 16000
+    ):
         self.z_threshold = z_threshold
         self.max_swarm_tokens = max_swarm_tokens
         self.cumulative_tokens = 0
 
-    def check_z_score(self, telemetry_val: float, median: float, mad: float) -> bool:
-        """
-        Computes modified z-score z_MAD = 0.6745 * |x - median| / MAD.
-        Returns True (quarantine!) if z_MAD > z_threshold.
-        """
+    def check_z_score(
+        self,
+        telemetry_val: float,
+        median: float,
+        mad: float
+    ) -> bool:
+
         effective_mad = max(mad, 1e-6)
-        modified_z = 0.6745 * abs(telemetry_val - median) / effective_mad
+
+        modified_z = (
+            0.6745 * abs(telemetry_val - median)
+            / effective_mad
+        )
+
         return modified_z > self.z_threshold
 
     def filter_byzantine_telemetry(
-        self, readings: Dict[str, float]
+        self,
+        readings: Dict[str, float]
     ) -> Tuple[Dict[str, float], List[str]]:
-        values = list(readings.values())
-        med = statistics.median(values)
-        mad = statistics.median([abs(v - med) for v in values])
 
-        trusted: Dict[str, float] = {}
-        quarantined: List[str] = []
-        for agent_id, val in readings.items():
-            if self.check_z_score(val, med, mad):
+        if not readings:
+            return {}, []
+
+        values = list(readings.values())
+
+        median_value = statistics.median(values)
+
+        mad = statistics.median(
+            [abs(value - median_value) for value in values]
+        )
+
+        trusted = {}
+        quarantined = []
+
+        for agent_id, value in readings.items():
+
+            if self.check_z_score(value, median_value, mad):
                 quarantined.append(agent_id)
             else:
-                trusted[agent_id] = val
+                trusted[agent_id] = value
+
         return trusted, quarantined
 
     def record_and_check_budget(self, step_tokens: int) -> bool:
-        """Returns True if swarm token circuit breaker trips (> max_swarm_tokens)."""
+
+        if step_tokens < 0:
+            raise ValueError("Token count cannot be negative.")
+
         self.cumulative_tokens += step_tokens
+
         return self.cumulative_tokens > self.max_swarm_tokens
 
 
 if __name__ == "__main__":
-    # 1. Verify Diamond DAG produces ZERO false-positive cycle alerts
+
+    # Test 1: Diamond DAG without false positives
+
     diamond = WaitForGraphMonitor()
+
     diamond.add_wait_edge("Root", "BranchA")
     diamond.add_wait_edge("Root", "BranchB")
     diamond.add_wait_edge("BranchA", "MergeSink")
     diamond.add_wait_edge("BranchB", "MergeSink")
+
     assert diamond.detect_cycle() == []
-    print("[Diamond DAG Check] BLACK cross-edge accepted with 0 false positives.")
 
-    # 2. Verify Ship Anomaly 11 Circular Wait Detection & Deterministic Pre-Emption
+    print("[PASS] Diamond DAG: No false positives detected.")
+
+
+    # Test 2: Ship Anomaly 11 - Circular Wait Detection
+
     anomaly11 = WaitForGraphMonitor()
-    anomaly11.add_wait_edge("Astrogation", "ProtocolValidator", priority=9)
-    anomaly11.add_wait_edge("ProtocolValidator", "PayloadBuilder", priority=7)
-    anomaly11.add_wait_edge("PayloadBuilder", "Astrogation", priority=2)  # Lowest priority
 
-    resolution = SupervisorDeadlockArbiter.resolve_deadlock(anomaly11)
-    print(
-        f"[Ship Anomaly 11 Resolved] cycle={resolution.detected_cycle} | "
-        f"preempted=({resolution.preempted_edge.waiter} -> {resolution.preempted_edge.holder}) | "
-        f"post_cycle={resolution.post_resolution_cycle}"
+    anomaly11.add_wait_edge(
+        "Astrogation", "ProtocolValidator", priority=9
     )
+
+    anomaly11.add_wait_edge(
+        "ProtocolValidator", "PayloadBuilder", priority=7
+    )
+
+    anomaly11.add_wait_edge(
+        "PayloadBuilder", "Astrogation", priority=2
+    )
+
+    resolution = SupervisorDeadlockArbiter.resolve_deadlock(
+        anomaly11
+    )
+
+    print("[Detected Cycle]", resolution.detected_cycle)
+
+    print(
+        "[Preempted Edge]",
+        resolution.preempted_edge.waiter,
+        "->",
+        resolution.preempted_edge.holder
+    )
+
+    print("[Remaining Cycle]", resolution.post_resolution_cycle)
+
     assert len(resolution.detected_cycle) == 4
-    assert resolution.preempted_edge is not None
     assert resolution.preempted_edge.waiter == "PayloadBuilder"
     assert resolution.post_resolution_cycle == []
 
-    # 3. Verify Byzantine MAD Outlier Quarantine & Swarm Token Circuit Breaker
-    firewall = ByzantineSwarmFirewall(z_threshold=3.5, max_swarm_tokens=10000)
+    print("[PASS] Ship Anomaly 11 successfully resolved.")
+
+
+    # Test 3: Byzantine Telemetry Detection
+
+    firewall = ByzantineSwarmFirewall(
+        z_threshold=3.5,
+        max_swarm_tokens=10000
+    )
+
     sensor_reports = {
         "Probe_Alpha": -301.2,
         "Probe_Beta": -300.8,
         "Probe_Gamma": -301.5,
         "Probe_Delta": -300.9,
-        "Rogue_Spoofer": 999.0,
+        "Rogue_Spoofer": 999.0
     }
-    clean, quarantined = firewall.filter_byzantine_telemetry(sensor_reports)
-    print(f"[Byzantine Firewall] clean={list(clean.keys())} | quarantined={quarantined}")
-    assert quarantined == ["Rogue_Spoofer"] and "Rogue_Spoofer" not in clean
+
+    clean, quarantined = firewall.filter_byzantine_telemetry(
+        sensor_reports
+    )
+
+    print("[Trusted Agents]", list(clean.keys()))
+    print("[Quarantined Agents]", quarantined)
+
+    assert quarantined == ["Rogue_Spoofer"]
+    assert "Rogue_Spoofer" not in clean
+
+    print("[PASS] Byzantine telemetry successfully quarantined.")
+
+
+    # Test 4: Swarm Token Budget Circuit Breaker
+
     assert firewall.record_and_check_budget(6000) is False
+
+    print("[Budget] 6000/10000 tokens - Allowed")
+
     assert firewall.record_and_check_budget(5500) is True
-    print("[PASS] Part 4 Security: 3-Color DFS Deadlock Arbiter & Byzantine Firewall Confirmed.")
+
+    print("[Budget] 11500/10000 tokens - Circuit Breaker Triggered")
+
+    print("[PASS] Token budget protection verified.")
+
+    print(
+        "[PASS] Part 4 Security & Ethics Sentinel "
+        "successfully completed."
+    )
