@@ -138,13 +138,113 @@ graph TD
 ---
 
 ### Section D — Security & Ethics Sentinel (`deadlock_byzantine_sentinel.py`)
-- **Ship Anomaly 11 — 3-Color DFS Cycle Detection & Byzantine Quarantine Audit:**
+
+**Officer:** Syeda Manahil Javed  
+**Matriculation Number:** 5011937  
+**Status:** PASS / VERIFIED
+
+#### Ship Anomaly 11 — 3-Color DFS Cycle Detection & Byzantine Quarantine Audit
 
 | Graph / Telemetry Test Case | Topology / Input | 3-Color DFS / Firewall Output | Action Taken |
 | :--- | :--- | :--- | :--- |
-| **Diamond Convergent DAG** | `Root -> {B, C} -> Merge` (`BLACK` cross-edge) | `cycle = []` *(0 False Positives)* | `ALLOW_DISPATCH` |
-| **Ship Anomaly 11 Circular Wait** | `Astrogation -> ProtocolValidator -> PayloadBuilder -> Astrogation` | `['Astrogation', 'ProtocolValidator', 'PayloadBuilder', 'Astrogation']` | `PREEMPT_EDGE (PayloadBuilder -> Astrogation)` |
-| **Byzantine Rogue Telemetry** | `[301.2, 300.8, 301.5, 300.9, -999.0]` km/s | `z_MAD = 2921.6 > 3.5` | `QUARANTINE_BYZANTINE_NODE` |
+| Diamond Convergent DAG | Root → {BranchA, BranchB} → MergeSink | cycle = [] (0 False Positives) | ALLOW_DISPATCH |
+| Ship Anomaly 11 Circular Wait | Astrogation → ProtocolValidator → PayloadBuilder → Astrogation | Circular dependency detected | PREEMPT_EDGE (PayloadBuilder → Astrogation) |
+| Post-Resolution Verification | Updated Wait-For Graph | cycle = [] | DEADLOCK_RESOLVED |
+| Byzantine Rogue Telemetry | [-301.2, -300.8, -301.5, -300.9, 999.0] km/s | z_MAD = 2922.6085 > 3.5 | QUARANTINE_BYZANTINE_NODE |
+| Token Budget Circuit Breaker | 11500 / 10000 tokens | Budget exceeded | TRIGGER_CIRCUIT_BREAKER |
+
+#### 1. Deadlock Detection
+
+I implemented a 3-Color Depth-First Search (DFS) algorithm
+to detect circular dependencies between agents.
+
+- WHITE represents an unvisited agent.
+- GRAY represents an agent currently being explored.
+- BLACK represents a fully explored agent.
+
+An edge pointing to a GRAY node indicates a circular
+dependency. An edge pointing to a BLACK node is considered
+safe, allowing shared dependencies without false positives.
+
+The algorithm has a time complexity of O(V + E) and an
+auxiliary space complexity of O(V).
+
+#### 2. Deadlock Resolution
+
+The following circular dependency was detected during
+Ship Anomaly 11.
+
+Astrogation → ProtocolValidator → PayloadBuilder → Astrogation
+
+The SupervisorDeadlockArbiter evaluated the priority
+of each waiting edge.
+
+| Waiting Agent | Priority |
+| :--- | :--- |
+| Astrogation | 9 |
+| ProtocolValidator | 7 |
+| PayloadBuilder | 2 |
+
+The PayloadBuilder → Astrogation edge was removed because
+it had the lowest priority. After running the cycle
+detection algorithm again, no remaining circular
+dependency was found.
+
+Alphabetical tie-breaking ensures deterministic behavior
+when multiple waiting edges have equal priorities.
+
+#### 3. Byzantine Telemetry Quarantine
+
+I implemented Median Absolute Deviation (MAD) to identify
+abnormal telemetry received from potentially unreliable
+agents.
+
+The modified z-score was calculated using the formula:
+
+z_MAD = 0.6745 × |x - median| / MAD
+
+- Median = -300.9 km/s
+- MAD = 0.3 km/s
+- Rogue telemetry = 999.0 km/s
+- Modified z-score = 2922.6085
+- Threshold = 3.5
+
+Since the calculated z-score exceeded the threshold,
+Rogue_Spoofer was successfully quarantined. The remaining
+four sensor readings were accepted.
+
+#### 4. Token Budget Protection
+
+A swarm-wide token budget of 10,000 tokens was configured
+to prevent excessive resource consumption and uncontrolled
+agent execution.
+
+The first operation consumed 6,000 tokens and was allowed.
+The second operation consumed another 5,500 tokens,
+bringing the cumulative consumption to 11,500 tokens.
+
+The circuit breaker successfully detected the budget
+violation and signalled that further execution should stop.
+
+#### 5. Ethical Considerations and Fairness
+
+Repeatedly removing the lowest-priority waiting edge can
+cause starvation, where lower-priority agents never get
+the opportunity to complete their tasks.
+
+To improve fairness, priority aging could be introduced
+to gradually increase the priority of repeatedly
+interrupted agents.
+
+Additionally, an abnormal sensor reading does not
+necessarily indicate malicious behavior. A legitimate
+sensor may detect an unexpected environmental change.
+Therefore, quarantined readings should be preserved for
+further verification before permanently excluding an agent.
+
+These additional safeguards would improve fairness,
+transparency, reliability and accountability within
+the multi-agent system.
 
 ---
 
