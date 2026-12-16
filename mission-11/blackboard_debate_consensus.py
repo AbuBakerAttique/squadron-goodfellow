@@ -1,11 +1,17 @@
 """
 USSE Noosphere — Mission 11 (SEC-11-M31: Andromeda Galaxy Core)
 Station Role 3: Data & Payload Specialist
+Officer: Abubaker Attique (Squadron Goodfellow)
 Deliverable: blackboard_debate_consensus.py
+
+Votes and correlation_rho are supplied by the caller; rho is not estimated here.
+An echo-chamber warning flags the decision but does not change the verdict.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass
 import math
+import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 
@@ -46,15 +52,18 @@ class VersionedBlackboard:
     def __init__(self):
         self.store: Dict[str, BlackboardEntry] = {}
         self.namespace_acl: Dict[str, Set[str]] = {}
+        self._lock = threading.Lock()
 
     def register_namespace_acl(self, namespace_prefix: str, allowed_roles: Set[str]) -> None:
         self.namespace_acl[namespace_prefix] = set(allowed_roles)
 
     def read(self, key: str) -> Tuple[Optional[Any], int]:
-        entry = self.store.get(key)
-        if entry is None:
-            return None, 0
-        return entry.value, entry.version
+        with self._lock:
+            entry = self.store.get(key)
+            if entry is None:
+                return None, 0
+            # A copy, so shared state can only change through write_optimistic.
+            return deepcopy(entry.value), entry.version
 
     def write_optimistic(
         self,
@@ -74,18 +83,20 @@ class VersionedBlackboard:
                     f"ACL_DENIED: Role '{author_role}' cannot write to '{key}'."
                 )
 
-        current_version = self.store[key].version if key in self.store else 0
-        if current_version != expected_version:
-            raise ValueError(
-                f"CONCURRENCY_CONFLICT on '{key}': expected v{expected_version}, "
-                f"found v{current_version}."
-            )
+        # The lock makes the version check and the write one atomic step.
+        with self._lock:
+            current_version = self.store[key].version if key in self.store else 0
+            if current_version != expected_version:
+                raise ValueError(
+                    f"CONCURRENCY_CONFLICT on '{key}': expected v{expected_version}, "
+                    f"found v{current_version}."
+                )
 
-        new_version = current_version + 1
-        self.store[key] = BlackboardEntry(
-            value=value, version=new_version, author_role=author_role
-        )
-        return new_version
+            new_version = current_version + 1
+            self.store[key] = BlackboardEntry(
+                value=deepcopy(value), version=new_version, author_role=author_role
+            )
+            return new_version
 
 
 class DebateConsensusAggregator:
@@ -108,6 +119,8 @@ class DebateConsensusAggregator:
         """
         if N <= 0:
             raise ValueError("Jury size N must be positive.")
+        if not 0.0 <= p <= 1.0:
+            raise ValueError("Accuracy p must be in [0, 1].")
         majority_k = (N // 2) + 1
         prob = sum(
             math.comb(N, k) * (p ** k) * ((1.0 - p) ** (N - k))
@@ -121,6 +134,8 @@ class DebateConsensusAggregator:
         Computes optimal Bayesian log-odds vote weight scaled by turn confidence:
           w_i = ln(p_i / (1 - p_i)) * c_i
         """
+        if not (math.isfinite(reliability_p) and math.isfinite(confidence_c)):
+            raise ValueError("Reliability and confidence must be finite numbers.")
         clamped_p = min(max(reliability_p, 1e-4), 1.0 - 1e-4)
         clamped_c = min(max(confidence_c, 0.0), 1.0)
         return math.log(clamped_p / (1.0 - clamped_p)) * clamped_c
@@ -133,6 +148,8 @@ class DebateConsensusAggregator:
         rho >= threshold (0.50) OR when agents flip their prior vote without citing
         new factual evidence (sycophantic conformity).
         """
+        if not 0.0 <= correlation_rho <= 1.0:  # also rejects NaN
+            raise ValueError("correlation_rho must be in [0, 1].")
         sycophancy_flips = sum(
             1
             for v in votes
@@ -148,14 +165,22 @@ class DebateConsensusAggregator:
     def aggregate_quorum(
         self, votes: List[AgentVote], correlation_rho: float = 0.0
     ) -> QuorumDecision:
+        if not votes:
+            raise ValueError("A quorum needs at least one vote.")
+        if any(v.vote not in (1, -1) for v in votes):
+            raise ValueError("Each vote must be +1 or -1.")
+        if len({v.agent_id for v in votes}) != len(votes):
+            raise ValueError("Each agent may vote only once.")
+
+        # A tie is not an approval: the trajectory is rejected.
         raw_sum = sum(v.vote for v in votes)
-        unweighted_verdict = 1 if raw_sum >= 0 else -1
+        unweighted_verdict = 1 if raw_sum > 0 else -1
 
         weighted_margin = sum(
             self.compute_log_odds_weight(v.reliability_p, v.confidence_c) * v.vote
             for v in votes
         )
-        weighted_verdict = 1 if weighted_margin >= 0.0 else -1
+        weighted_verdict = 1 if weighted_margin > 1e-9 else -1
         echo_warning, flips = self.detect_echo_chamber(votes, correlation_rho)
 
         return QuorumDecision(
@@ -204,4 +229,52 @@ if __name__ == "__main__":
     assert decision.unweighted_verdict == -1
     assert decision.weighted_verdict == +1
     assert decision.echo_chamber_warning is True and decision.sycophancy_flips_detected == 1
+    # 3. Edge cases
+    def rejects(error, call):
+        try:
+            call()
+        except error:
+            return
+        raise AssertionError("Invalid input was accepted")
+
+    rejects(PermissionError, lambda: bb.write_optimistic("nav/x", 1, 0, author_role="security"))
+    assert bb.write_optimistic("nav/p1_vector", {"inclination_deg": 39.0}, 1, "data") == 2
+    rejects(ValueError, lambda: bb.write_optimistic("nav/p1_vector", {}, 1, "data"))
+
+    source = {"clear": True}
+    bb.write_optimistic("log/scan", source, 0)
+    source["clear"] = False
+    bb.read("log/scan")[0]["clear"] = False
+    assert bb.read("log/scan") == ({"clear": True}, 1)
+
+    # 32 threads race for version 0: exactly one may win.
+    wins = []
+    def race(i):
+        try:
+            wins.append(bb.write_optimistic("race/key", i, 0))
+        except ValueError:
+            pass
+    workers = [threading.Thread(target=race, args=(i,)) for i in range(32)]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    assert wins == [1]
+
+    independent = [AgentVote(f"S{i}", +1, 0.70, 1.0) for i in range(3)]
+    calm = agg.aggregate_quorum(independent, correlation_rho=0.10)
+    assert (calm.unweighted_verdict, calm.weighted_verdict, calm.echo_chamber_warning) == (1, 1, False)
+    tie = agg.aggregate_quorum([AgentVote("A", +1, 0.7, 1.0), AgentVote("B", -1, 0.7, 1.0)])
+    assert (tie.unweighted_verdict, tie.weighted_verdict) == (-1, -1)
+    assert agg.compute_condorcet_probability(2, 0.70) == 0.49  # a tie is not a majority
+    assert agg.detect_echo_chamber([], 0.50) == (True, 0)
+
+    rejects(ValueError, lambda: agg.aggregate_quorum([]))
+    rejects(ValueError, lambda: agg.aggregate_quorum([AgentVote("A", 50, 0.6, 1.0)]))
+    rejects(ValueError, lambda: agg.aggregate_quorum([independent[0], independent[0]]))
+    rejects(ValueError, lambda: agg.aggregate_quorum([AgentVote("A", 1, float("nan"), 1.0)]))
+    rejects(ValueError, lambda: agg.detect_echo_chamber([], float("nan")))
+    rejects(ValueError, lambda: agg.compute_condorcet_probability(3, 1.5))
+    print("[PASS] Self-checks: ACL, stale write, copy isolation, 32-thread race, "
+          "tie, invalid input.")
     print("[PASS] Part 3 Data: Versioned Blackboard & Condorcet Debate Consensus Confirmed.")

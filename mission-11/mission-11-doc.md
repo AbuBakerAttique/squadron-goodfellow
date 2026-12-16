@@ -18,7 +18,7 @@
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
-| **Data & Payload Specialist** | `[Insert Name]` | `blackboard_debate_consensus.py` | `[PASS / VERIFIED]` |
+| **Data & Payload Specialist** | Abubaker Attique | `blackboard_debate_consensus.py` | PASS / VERIFIED — module checks passed on 16 December 2026 |
 | **Security & Ethics Sentinel** | `[Insert Name]` | `deadlock_byzantine_sentinel.py` | `[PASS / VERIFIED]` |
 
 ---
@@ -125,6 +125,15 @@ graph TD
 | **3 Independent Specialists ($p=0.70$)** | `N=3, p=0.70, rho=0.10` | **`0.7840`** | `+1` | `+1` | `False` |
 | **Specialist vs. 2 Weak Clones** | `1x (p=0.92, c=0.95)` vs `2x (p=0.55, c=0.60)` | `N/A (Heterogeneous)` | `-1` *(Wrong)* | **`+1` *(Rescued)*** | `True (rho=0.82)` |
 | **OCC Stale Version Write** | `expected_version=1` vs `stored_version=2` | `N/A` | `REJECTED` | `CONCURRENCY_CONFLICT` | `N/A` |
+
+- **What the numbers show:** with independent agents of accuracy 0.70, majority accuracy rises from 0.7840 (N=3) to 0.8740 (N=7). This assumes their errors are independent. In the clone case, two weak agents outvote one specialist by count (`-1`), but log-odds weighting reverses it (margin +2.0794), because the specialist's weight ln(0.92/0.08) × 0.95 = 2.32 exceeds the two clones' combined 0.24.
+- **Defects fixed in the starter** (each has a self-check in the module):
+  1. An empty panel and a tied vote both returned `+1` (approve). A tie now rejects, and an empty panel raises an error.
+  2. A vote value such as `50` was accepted and could decide the result. Votes must be `+1` or `-1`, one per agent.
+  3. `NaN` or out-of-range accuracy, confidence and correlation values were accepted. They now raise `ValueError`.
+  4. A caller could change stored blackboard data without a write, bypassing the ACL and version check. Values are now copied on write and read.
+  5. The version check and the write were separate steps, so threads could race between them. A lock now makes them one step.
+- **Limits:** the votes are scripted, not produced by real models. The correlation `rho` is supplied by the caller, not estimated, and an echo-chamber warning does not change the verdict. Namespaces without a registered ACL accept any role, and the role name is trusted as given.
 
 ---
 
