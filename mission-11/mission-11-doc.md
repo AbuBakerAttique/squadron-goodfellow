@@ -19,7 +19,7 @@
 | **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | Abubaker Attique | `blackboard_debate_consensus.py` | PASS / VERIFIED — module checks passed on 16 December 2026 |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `deadlock_byzantine_sentinel.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | Syeda Manahil Javed | `deadlock_byzantine_sentinel.py` | PASS / VERIFIED |
 
 ---
 
