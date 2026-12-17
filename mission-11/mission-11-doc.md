@@ -17,7 +17,7 @@
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
-| **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
+| **Communications & Protocol Officer** | Fatima Siddiqa | `handoff_contract_protocol.py` | PASS / VERIFIED — module checks passed on 17 December 2026 |
 | **Data & Payload Specialist** | Abubaker Attique | `blackboard_debate_consensus.py` | PASS / VERIFIED — module checks passed on 16 December 2026 |
 | **Security & Ethics Sentinel** | Syeda Manahil Javed | `deadlock_byzantine_sentinel.py` | PASS / VERIFIED |
 
@@ -111,9 +111,13 @@ graph TD
 
 | Envelope ID | Mode | Whitelisted Keys | Serialized Payload Reduction ($\eta_{\text{comp}}$) | Caller Stack After Dispatch | Verdict |
 | :--- | :---: | :--- | :---: | :---: | :--- |
-| `ENV-01` | `SUBROUTINE_TOOL` | `["sector_id", "p1_ephemeris"]` | `[e.g., 82.4%]` | `["AndromedaCoordinator"]` | `SCOPED_OK` |
-| `ENV-02` | `PEER_TRANSFER` | `["draft_vector", "safety_bounds"]` | `[e.g., 79.1%]` | `[]` *(Active Pointer Transferred)* | `TRANSFERRED_OK` |
-| `ENV-03` | `PEER_TRANSFER` | `hop_count = 6 > max_hops = 5` | `N/A` | `HALTED` | `HOP_LIMIT_EXCEEDED` |
+| `ENV-SUB-01` | `SUBROUTINE_TOOL` | `["sector_id", "p1_ephemeris"]` | **94.39%** (ratio 0.0561) | `["AndromedaCoordinator"]` | `SCOPED_OK` |
+| `ENV-PEER-02` | `PEER_TRANSFER` | `["sector_id"]` | **97.30%** (ratio 0.027) | `[]` *(Active Pointer Transferred)* | `TRANSFERRED_OK` |
+| `ENV-LOOP-99` | `PEER_TRANSFER` | `hop_count = 6 > max_hops = 5` | `N/A` | `HALTED` | `HOP_LIMIT_EXCEEDED` |
+
+- **What the numbers show:** both handoffs exceed the required 70% context reduction. Only the whitelisted keys plus the envelope payload reach the specialist, so the bloated chat history and raw sensor dump never leave the coordinator. For `SUBROUTINE_TOOL`, the coordinator stays on the caller stack and is restored when the specialist returns validated output. For `PEER_TRANSFER`, the active-agent pointer moves to the recipient and the stack does not grow. The hop guard halts a runaway delegation loop before any state changes.
+- **Additional checks in the module:** deep-copy isolation (a specialist mutating its scoped copy cannot corrupt global state or the audit log), nested subroutines that unwind in order, `SCHEMA_CONTRACT_VIOLATION` on missing output fields, and rejection of empty identifiers and negative hop counts.
+- **Limits:** reduction is measured in serialized characters as a proxy for tokens. Schema validation checks that required fields are present, not their types or values.
 
 ---
 
@@ -263,6 +267,13 @@ the multi-agent system.
 Paste the terminal output from running all four Python verification suites:
 
 ```text
+# Part 2 - Communications & Protocol Officer (Fatima Siddiqa)
+[Subroutine Handoff] active=AstrogationSpecialist | stack=['AndromedaCoordinator'] | compression_ratio=0.0561 | reduction=94.39%
+[Peer Transfer] active=SafetyCritic | stack=[] | compression_ratio=0.027 | reduction=97.3%
+[Hop Guard Verified] Caught expected error: HOP_LIMIT_EXCEEDED: Envelope 'ENV-LOOP-99' at hop 6 exceeds max_hops=5.
+[PASS] Self-checks: deep-copy isolation, nested stack, schema violation, empty state, invalid hops.
+[PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.
+
 [Paste your terminal output from running swarm_state_graph_architect.py, handoff_contract_protocol.py, blackboard_debate_consensus.py, and deadlock_byzantine_sentinel.py here]
 ```
 

@@ -1,13 +1,15 @@
 """
 USSE Noosphere — Mission 11 (SEC-11-M31: Andromeda Galaxy Core)
 Station Role 2: Communications & Protocol Officer
+Officer: Fatima Siddiqa (Squadron Goodfellow)
 Deliverable: handoff_contract_protocol.py
 """
 
-from dataclasses import dataclass, field
+from copy import deepcopy
+from dataclasses import dataclass
 import enum
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 
 class HandoffMode(enum.Enum):
@@ -49,6 +51,8 @@ class ContextScopingGate:
     """
 
     def __init__(self, initial_agent: str = "AndromedaCoordinator"):
+        if not initial_agent or not initial_agent.strip():
+            raise ValueError("initial_agent must be a non-empty agent identifier.")
         self.active_agent: str = initial_agent
         self.caller_stack: List[str] = []
         self.audit_log: List[HandoffDispatchResult] = []
@@ -64,6 +68,8 @@ class ContextScopingGate:
         Returns serialized byte/char ratio len(compressed) / len(original).
         Lower values indicate stronger Least-Context pruning (1 - ratio = reduction %).
         """
+        if not original:
+            return 0.0
         orig_len = self._serialized_length(original)
         if orig_len == 0:
             return 0.0
@@ -77,6 +83,16 @@ class ContextScopingGate:
         Validates hop bounds, projects global_state onto allowed_context_keys,
         and updates active_agent / caller_stack according to HandoffMode.
         """
+        if not envelope.envelope_id or not envelope.envelope_id.strip():
+            raise ValueError("envelope_id must be a non-empty string.")
+        if not envelope.sender or not envelope.sender.strip():
+            raise ValueError("sender must be a non-empty agent identifier.")
+        if not envelope.recipient or not envelope.recipient.strip():
+            raise ValueError("recipient must be a non-empty agent identifier.")
+        if not isinstance(envelope.mode, HandoffMode):
+            raise ValueError(f"Unsupported handoff mode: {envelope.mode!r}")
+        if envelope.hop_count < 0 or envelope.max_hops < 0:
+            raise ValueError("hop_count and max_hops must be non-negative integers.")
         if envelope.hop_count > envelope.max_hops:
             raise RuntimeError(
                 f"HOP_LIMIT_EXCEEDED: Envelope '{envelope.envelope_id}' at hop "
@@ -84,11 +100,11 @@ class ContextScopingGate:
             )
 
         scoped_state: Dict[str, Any] = {
-            k: global_state[k]
-            for k in envelope.allowed_context_keys
-            if k in global_state
+            k: deepcopy(global_state[k])
+            for k in dict.fromkeys(envelope.allowed_context_keys)
+            if k != "_handoff_payload" and k in global_state
         }
-        scoped_state["_handoff_payload"] = dict(envelope.payload)
+        scoped_state["_handoff_payload"] = deepcopy(envelope.payload)
 
         if envelope.mode == HandoffMode.SUBROUTINE_TOOL:
             self.caller_stack.append(envelope.sender)
@@ -104,7 +120,7 @@ class ContextScopingGate:
                 envelope_id=envelope.envelope_id,
                 active_agent=self.active_agent,
                 caller_stack=list(self.caller_stack),
-                scoped_context=scoped_state,
+                scoped_context=deepcopy(scoped_state),
                 compression_ratio=ratio,
                 token_reduction_pct=reduction_pct,
             )
@@ -118,6 +134,9 @@ class ContextScopingGate:
         Validates required_output_fields against the specialist contract and,
         for SUBROUTINE_TOOL calls, pops and restores the calling coordinator.
         """
+        if not isinstance(specialist_output, dict):
+            raise TypeError("specialist_output must be a dictionary.")
+
         missing = [
             f for f in envelope.required_output_fields if f not in specialist_output
         ]
@@ -127,7 +146,12 @@ class ContextScopingGate:
                 f"omitted required output fields: {missing}"
             )
 
-        if envelope.mode == HandoffMode.SUBROUTINE_TOOL and self.caller_stack:
+        if envelope.mode == HandoffMode.SUBROUTINE_TOOL:
+            if not self.caller_stack:
+                raise RuntimeError(
+                    f"EMPTY_CALLER_STACK: Cannot return from subroutine "
+                    f"'{envelope.envelope_id}' with an empty caller stack."
+                )
             self.active_agent = self.caller_stack.pop()
         return self.active_agent
 
@@ -166,6 +190,11 @@ if __name__ == "__main__":
     assert gate.caller_stack == ["AndromedaCoordinator"]
     assert last_audit.token_reduction_pct > 75.0
 
+    # Deep-copy isolation check: specialist mutating scoped data must not corrupt global state or audit log
+    scoped["p1_ephemeris"]["vel_kms"] = 999.0
+    assert bloated_global_state["p1_ephemeris"]["vel_kms"] == -301.0
+    assert gate.audit_log[-1].scoped_context["p1_ephemeris"]["vel_kms"] == -301.0
+
     restored = gate.complete_subroutine_return(
         sub_env, {"trajectory_id": "M31-SAFE-07", "clearance_ly": 0.42}
     )
@@ -183,8 +212,17 @@ if __name__ == "__main__":
         hop_count=2,
         max_hops=5,
     )
-    gate.process_handoff(bloated_global_state, peer_env)
+    peer_scoped = gate.process_handoff(bloated_global_state, peer_env)
+    peer_audit = gate.audit_log[-1]
+    print(
+        f"[Peer Transfer] active={gate.active_agent} | stack={gate.caller_stack} | "
+        f"compression_ratio={peer_audit.compression_ratio} | "
+        f"reduction={peer_audit.token_reduction_pct}%"
+    )
     assert gate.active_agent == "SafetyCritic" and gate.caller_stack == []
+    assert "p1_ephemeris" not in peer_scoped
+    assert peer_audit.token_reduction_pct > 75.0
+    assert gate.complete_subroutine_return(peer_env, {"approved": True}) == "SafetyCritic"
 
     # 3. Test HOP_LIMIT_EXCEEDED guard against infinite delegation loops
     runaway_env = HandoffEnvelope(
@@ -205,4 +243,55 @@ if __name__ == "__main__":
         print(f"[Hop Guard Verified] Caught expected error: {exc}")
         assert "HOP_LIMIT_EXCEEDED" in str(exc)
 
+    # 4. Additional edge-case verification: nested subroutines, schema contract & validation
+    nested_gate = ContextScopingGate(initial_agent="AndromedaCoordinator")
+    outer_env = HandoffEnvelope(
+        envelope_id="ENV-NEST-01",
+        sender="AndromedaCoordinator",
+        recipient="AstrogationSpecialist",
+        mode=HandoffMode.SUBROUTINE_TOOL,
+        allowed_context_keys=["sector_id"],
+        payload={"step": "outer"},
+        required_output_fields=["vector"],
+        hop_count=1,
+        max_hops=5,
+    )
+    inner_env = HandoffEnvelope(
+        envelope_id="ENV-NEST-02",
+        sender="AstrogationSpecialist",
+        recipient="TidalShearScanner",
+        mode=HandoffMode.SUBROUTINE_TOOL,
+        allowed_context_keys=["p1_ephemeris"],
+        payload={"step": "inner"},
+        required_output_fields=["shear_ok"],
+        hop_count=2,
+        max_hops=5,
+    )
+    nested_gate.process_handoff(bloated_global_state, outer_env)
+    nested_gate.process_handoff(bloated_global_state, inner_env)
+    assert nested_gate.active_agent == "TidalShearScanner"
+    assert nested_gate.caller_stack == ["AndromedaCoordinator", "AstrogationSpecialist"]
+    assert nested_gate.complete_subroutine_return(inner_env, {"shear_ok": True}) == "AstrogationSpecialist"
+    assert nested_gate.complete_subroutine_return(outer_env, {"vector": "VEC-P2"}) == "AndromedaCoordinator"
+    assert nested_gate.caller_stack == []
+
+    def rejects(error, call):
+        try:
+            call()
+        except error:
+            return
+        raise AssertionError(f"Expected {error.__name__} was not raised")
+
+    rejects(ValueError, lambda: nested_gate.complete_subroutine_return(outer_env, {}))
+    rejects(RuntimeError, lambda: nested_gate.complete_subroutine_return(outer_env, {"vector": "VEC-P2"}))
+    rejects(
+        ValueError,
+        lambda: gate.process_handoff(
+            bloated_global_state,
+            HandoffEnvelope("E-NEG", "A", "B", HandoffMode.PEER_TRANSFER, [], {}, [], hop_count=-1),
+        ),
+    )
+    assert gate.compute_compression_ratio({}, {"_handoff_payload": {}}) == 0.0
+
+    print("[PASS] Self-checks: deep-copy isolation, nested stack, schema violation, empty state, invalid hops.")
     print("[PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.")
