@@ -3,8 +3,8 @@
 **Course:** Conversational AI (WS 2026/27) — Week 11: Multi-Agent Systems (MAS) & Framework Topologies  
 **Sector Waypoint:** `SEC-11-M31` (Andromeda Galaxy Core — `Messier 31` Double Nucleus `P1` & `P2`, $2.50\text{ Million ly}$ from Sol)  
 **AURA Subsystem:** Subsystem 11 — Andromeda Swarm Fleet Coordination Nexus (`71.0%` $\rightarrow$ `78.1%` Consciousness Integrity)  
-**Squadron Name:** `[Insert Squadron / Team Name]`  
-**Public GitHub Repository URL:** `[Insert https://github.com/<your-org>/<your-repo>]`  
+**Squadron Name:** Squadron Goodfellow  
+**Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow  
 **Live Showcase Track Chosen:** `[Track A: Google ADK 2.0 (adk web)  OR  Track B: Google Antigravity (run_workflow / /teamwork)]`  
 **Submission Date:** `[YYYY-MM-DD]`  
 
@@ -16,7 +16,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | Abdul Jalil Memon | `swarm_state_graph_architect.py` | PASS / VERIFIED — module checks passed on 18 December 2026 |
 | **Communications & Protocol Officer** | Fatima Siddiqa | `handoff_contract_protocol.py` | PASS / VERIFIED — module checks passed on 17 December 2026 |
 | **Data & Payload Specialist** | Abubaker Attique | `blackboard_debate_consensus.py` | PASS / VERIFIED — module checks passed on 16 December 2026 |
 | **Security & Ethics Sentinel** | Syeda Manahil Javed | `deadlock_byzantine_sentinel.py` | PASS / VERIFIED |
@@ -86,7 +86,7 @@ graph TD
 ```
 
 **Architectural Summary:**
-- `[Write 3–4 sentences explaining why typed state-graph reducers and Least-Context handoff envelopes outperform flat multi-agent group chats, and why Condorcet debate quorums must monitor inter-agent correlation alongside 3-Color DFS deadlock detection.]`
+- In a flat group chat every agent reads the whole transcript and writes into one shared message list, so input tokens grow as O(K²L) over K steps and two agents that write the same fact at the same time can overwrite each other. Our state graph gives each shared key a declared reducer: parallel workers append, sum or compete on confidence, and a key with no aggregating reducer that two workers write at once is rejected (`CONCURRENT_OVERWRITE_CONFLICT`). The handoff envelopes in Part 2 then pass a specialist only the whitelisted keys, so noise and injected text in the rest of the state never reach it. These two controls cover state and context, but not correctness of the votes or liveness: a quorum of clones with correlated errors (ρ ≥ 0.50) can agree on a wrong answer, and agents that wait on each other in a circle never finish. For that reason, Part 3 flags correlated panels and Part 4 checks the wait-for graph for cycles before any blocking handoff.
 
 ---
 
@@ -94,15 +94,26 @@ graph TD
 
 ### Section A — Systems Architect (`swarm_state_graph_architect.py`)
 - **State-Graph Topology & Parallel Fan-Out Summary:**
-  - Nodes Executed: `Coordinator -> [Astrogation_P1, Astrogation_P2, TidalShear_Scanner] -> TrajectorySynthesizer`
-  - Sequential Baseline Latency ($T_{\text{seq}}$): `[e.g., 1060.0 ms]` | Critical-Path Parallel Latency ($T_{\text{crit}}$): `[e.g., 560.0 ms]` | **Agentic Amdahl Speedup ($S$):** `[e.g., 1.89x]`
+  - Nodes Executed: `Coordinator -> [Astrogation_P1, Astrogation_P2, TidalShear_Scanner] -> TrajectorySynthesizer` (5 steps, 1,960 tokens)
+  - Sequential Baseline Latency ($T_{\text{seq}}$): **1060.0 ms** (120 + 260 + 300 + 240 + 140) | Critical-Path Parallel Latency ($T_{\text{crit}}$): **560.0 ms** (120 + max(260, 300, 240) + 140) | **Agentic Amdahl Speedup ($S$):** **1.8929x**
 - **Reducer Channel Verification Table:**
 
 | State Channel Key | Configured `ReducerMode` | Concurrent Worker Updates | Final Reduced Value | Collision Status |
 | :--- | :---: | :--- | :--- | :---: |
-| `orbital_findings` | `APPEND_LIST` | `["P1 periapsis clear", "P2 apoapsis stable", "M31* shear nominal"]` | `3-item ordered list` | `NO_LOST_UPDATES` |
-| `total_compute_tokens` | `SUM_NUMERIC` | `420 + 390 + 450` | `1260` | `EXACT_SUM` |
-| `best_clearance_score` | `MAX_CONFIDENCE` | `(0.84, "vec_A"), (0.93, "vec_B"), (0.88, "vec_C")` | `(0.93, "vec_B")` | `MAX_SELECTED` |
+| `orbital_findings` | `APPEND_LIST` | one finding each from P1, P2 and the M31* tidal-shear scanner | 3-item list in declared worker order | `NO_LOST_UPDATES` |
+| `compute_units` | `SUM_NUMERIC` | `420 + 390 + 450` | `1260` | `EXACT_SUM` |
+| `best_vector` | `MAX_CONFIDENCE` | `(0.84, "VEC-P1-OUTER"), (0.93, "VEC-P2-INCLINED-38DEG"), (0.88, "VEC-M31-POLAR")` | `(0.93, "VEC-P2-INCLINED-38DEG")` | `MAX_SELECTED` |
+| `route` *(self-check)* | `OVERWRITE` | `"VEC-A"` and `"VEC-B"` from two workers | run rejected | `CONCURRENT_OVERWRITE_CONFLICT` |
+
+- **Real concurrency benchmark:** with `concurrent=True` the three workers run on threads and each handler sleeps for its latency. One run measured 1061.9 ms sequentially and 565.6 ms with threads (real speedup 1.877x against the modelled 1.8929x). The final state was identical in all four runs, including a run where the workers finished in a different order, because deltas are merged in declared worker order after the barrier. Wall-clock times vary slightly between runs.
+- **Orchestration overhead $\tau_{\text{sync}}$ (lecture 11.1):** charging a per-fan-out overhead to the critical path lowers $S$ from 1.8929 (0 ms) to 1.3947 (200 ms), to 1.0 at 500 ms, and to 0.9138 at 600 ms, where the swarm is slower than one agent. The closed form $S(N) = T_{\text{seq}} / ((1-p)T_{\text{seq}} + pT_{\text{seq}}/N + \tau_{\text{sync}})$ with $T_{\text{seq}} = 1000$ ms and $N = 4$ gives 3.08 at $p = 0.9$, $\tau = 0$, but already drops below 1 at $p = 0.6$, $\tau = 500$ ms (0.95) and at $p = 0.3$, $\tau = 250$ ms (0.98). Fan-out pays off only when most of the work is independent and handoffs are small.
+- **Topology cost:** a full mesh of N agents needs N(N−1)/2 channels (45 for N = 10, 1,225 for N = 50); a star or tree needs N−1 (9 and 49).
+- **Defects fixed in the starter** (each has a self-check in the module):
+  1. Two parallel workers writing the same `OVERWRITE` key silently lost one update. The fan-out now raises `CONCURRENT_OVERWRITE_CONFLICT`, as LangGraph does for a last-value channel written twice in one step.
+  2. Handlers got a shallow copy of the state, so a worker could append to a shared list in place and bypass the reducer. Handlers now get a deep copy.
+  3. A `NaN` confidence won `MAX_CONFIDENCE` permanently, and `SUM_NUMERIC` counted `True` as 1 and crashed on strings. Both now reject such values.
+  4. An unknown route target, a handler returning a non-dict, or a negative latency caused a raw `KeyError`/`AttributeError` or a wrong speedup. The graph is now validated before a run and these cases raise `ValueError` naming the node.
+- **Limits:** latencies are simulated and no LLM is called. Fan-out is one level deep (a worker with its own outgoing edges is rejected), and `MAX_CONFIDENCE` ties keep the earlier worker's value.
 
 ---
 
@@ -267,6 +278,13 @@ the multi-agent system.
 Paste the terminal output from running all four Python verification suites:
 
 ```text
+# Part 1 - Systems Architect (Abdul Jalil Memon)
+[StateGraph Execution] steps=5 | tokens=1960 | T_seq=1060.0ms | T_crit=560.0ms | Amdahl Speedup=1.8929x
+[Reducer Channels] findings=3 | compute_units=1260 | best_vector=(0.93, 'VEC-P2-INCLINED-38DEG')
+[PASS] Architect: State Graph & Reducer Channels Confirmed.
+[PASS] Self-checks: overwrite conflict, deep-copy isolation, reducer input validation, wiring errors, loop bounds, closed-form Amdahl.
+[PASS] Part 1 Architect: State-Graph, Parallel Reducers & Amdahl Speedup Confirmed.
+
 # Part 2 - Communications & Protocol Officer (Fatima Siddiqa)
 [Subroutine Handoff] active=AstrogationSpecialist | stack=['AndromedaCoordinator'] | compression_ratio=0.0561 | reduction=94.39%
 [Peer Transfer] active=SafetyCritic | stack=[] | compression_ratio=0.027 | reduction=97.3%
