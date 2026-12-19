@@ -292,7 +292,28 @@ Paste the terminal output from running all four Python verification suites:
 [PASS] Self-checks: deep-copy isolation, nested stack, schema violation, empty state, invalid hops.
 [PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.
 
-[Paste your terminal output from running swarm_state_graph_architect.py, handoff_contract_protocol.py, blackboard_debate_consensus.py, and deadlock_byzantine_sentinel.py here]
+# Part 3 - Data & Payload Specialist (Abubaker Attique)
+$ python3 blackboard_debate_consensus.py
+[OCC Race Caught] CONCURRENCY_CONFLICT on 'nav/p1_vector': expected v0, found v1.
+[Condorcet Jury] P_maj(N=3, p=0.70)=0.7840 | P_maj(N=7, p=0.70)=0.8740
+[Quorum Decision] unweighted=-1 | log_odds_weighted=1 (margin=2.0794) | echo_warning=True | flips=1
+[PASS] Self-checks: ACL, stale write, copy isolation, 32-thread race, tie, invalid input.
+[PASS] Part 3 Data: Versioned Blackboard & Condorcet Debate Consensus Confirmed.
+
+# Part 4 - Security & Ethics Sentinel (Syeda Manahil Javed)
+$ python3 deadlock_byzantine_sentinel.py
+[PASS] Diamond DAG: No false positives detected.
+[Detected Cycle] ['Astrogation', 'ProtocolValidator', 'PayloadBuilder', 'Astrogation']
+[Preempted Edge] PayloadBuilder -> Astrogation
+[Remaining Cycle] []
+[PASS] Ship Anomaly 11 successfully resolved.
+[Trusted Agents] ['Probe_Alpha', 'Probe_Beta', 'Probe_Gamma', 'Probe_Delta']
+[Quarantined Agents] ['Rogue_Spoofer']
+[PASS] Byzantine telemetry successfully quarantined.
+[Budget] 6000/10000 tokens - Allowed
+[Budget] 11500/10000 tokens - Circuit Breaker Triggered
+[PASS] Token budget protection verified.
+[PASS] Part 4 Security & Ethics Sentinel successfully completed.
 ```
 
 ---
@@ -301,7 +322,9 @@ Paste the terminal output from running all four Python verification suites:
 
 > **Central Question:** *How does the "Least-Context Principle" paired with deterministic State-Graph Reducers and 3-Color DFS Wait-For cycle detection mitigate context pollution, lost updates, and circular deadlocks compared to flat multi-agent group chats—and why does adding more homogeneous LLM agents often degrade rather than improve decision accuracy?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+Flat group chats fail because every agent sees and can change everything. The Least-Context Principle limits each agent to the keys it needs: in our tests a handoff envelope cut the serialized payload by 94.39% (subroutine) and 97.3% (peer transfer). That lowers token cost and limits how far a bad instruction can spread. Typed state-graph reducers stop lost updates in a different way. Parallel branches write through a declared merge rule (append, sum or max), and the versioned blackboard rejects a stale write with `CONCURRENCY_CONFLICT` instead of overwriting silently. For deadlocks, a plain `visited` set would flag two branches that merge as a cycle. The 3-color DFS reports a cycle only when it meets a GRAY node that is still on the current path, so it accepted the diamond graph and caught the Astrogation -> ProtocolValidator -> PayloadBuilder loop, where the supervisor cancels the lowest-priority wait.
+
+More agents of the same model often do not improve accuracy, because they share the same blind spots. Condorcet's theorem assumes independent errors: with p = 0.70, majority accuracy rises from 0.7840 (N = 3) to 0.8740 (N = 7), but copies of one model do not make independent errors, and below p = 0.50 more voters make things worse (0.352 for N = 3 at p = 0.40). Agents can also drop a correct answer to agree with a confident majority. In our test, log-odds weighting let one calibrated specialist outvote two weak clones, and the quorum flagged the echo chamber. These results come from scripted agents and rule-based checks, not live models, so they show the mechanisms and are not measurements of a real swarm.
 
 ---
 
