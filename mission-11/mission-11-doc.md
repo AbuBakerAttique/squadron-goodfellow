@@ -293,7 +293,11 @@ Paste the terminal output from running all four Python verification suites:
 [PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.
 
 # Part 3 - Data & Payload Specialist (Abubaker Attique)
-[Paste output of blackboard_debate_consensus.py here]
+[OCC Race Caught] CONCURRENCY_CONFLICT on 'nav/p1_vector': expected v0, found v1.
+[Condorcet Jury] P_maj(N=3, p=0.70)=0.7840 | P_maj(N=7, p=0.70)=0.8740
+[Quorum Decision] unweighted=-1 | log_odds_weighted=1 (margin=2.0794) | echo_warning=True | flips=1
+[PASS] Self-checks: ACL, stale write, copy isolation, 32-thread race, tie, invalid input.
+[PASS] Part 3 Data: Versioned Blackboard & Condorcet Debate Consensus Confirmed.
 
 # Part 4 - Security & Ethics Sentinel (Syeda Manahil Javed)
 [PASS] Diamond DAG: No false positives detected.
@@ -316,7 +320,11 @@ Paste the terminal output from running all four Python verification suites:
 
 > **Central Question:** *How does the "Least-Context Principle" paired with deterministic State-Graph Reducers and 3-Color DFS Wait-For cycle detection mitigate context pollution, lost updates, and circular deadlocks compared to flat multi-agent group chats—and why does adding more homogeneous LLM agents often degrade rather than improve decision accuracy?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+*Draft for squadron review. All four officers should edit and approve it before the PDF is exported.*
+
+In a flat group chat every agent sees the full transcript and writes into the same shared state, so three failures are built in: context pollution, lost updates and circular waits. Our modules each remove one of them by making a structural rule explicit. The Least-Context gate passes a specialist only its whitelisted keys, which cut the serialized payload by 94.39% for a subroutine call and 97.30% for a peer transfer; the chat history and raw sensor dump never leave the coordinator, and the hop guard stops a delegation loop at hop 6. Deterministic reducers replace "last write wins": parallel findings are appended, compute units summed (420 + 390 + 450 = 1260) and the highest-confidence vector kept, while two workers overwriting the same key is rejected outright instead of silently dropping one value. The versioned blackboard does the same across turns by refusing a stale write with `CONCURRENCY_CONFLICT`. Finally, the 3-Color DFS check runs before dispatch, in O(|V| + |E|) time: it accepts a diamond-shaped DAG but finds the `Astrogation → ProtocolValidator → PayloadBuilder → Astrogation` cycle, and the supervisor breaks it by preempting one edge rather than letting the swarm hang. Structure also has a cost: our measured fan-out speedup of 1.89x falls below 1 once synchronization overhead reaches about 500 ms per fan-out, so parallelism pays off only when most of the work is independent.
+
+More agents help only when their errors are independent. The Condorcet result shows the upside: with independent agents of accuracy 0.70, majority accuracy rises from 0.7840 with 3 agents to 0.8740 with 7. Homogeneous LLM agents, however, share a base model, training data and prompt, so their mistakes are correlated; adding a copy adds a vote but almost no new information. In our test two weak clones (p = 0.55, correlation 0.82) outvoted one reliable specialist (p = 0.92) by simple majority, and only log-odds weighting (specialist weight 2.32 against the clones' combined 0.24) recovered the right answer. Correlated or compromised agents can also mislead the whole swarm, which is why the Byzantine firewall quarantines outlier telemetry by MAD z-score and the token-budget breaker caps the cost of a runaway swarm. Our conclusion is that a small, diverse team with scoped context, explicit merge rules and reliability-weighted voting outperforms a larger team of identical agents in a shared chat.
 
 ---
 
