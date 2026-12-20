@@ -5,8 +5,8 @@
 **AURA Subsystem:** Subsystem 11 — Andromeda Swarm Fleet Coordination Nexus (`71.0%` $\rightarrow$ `78.1%` Consciousness Integrity)  
 **Squadron Name:** Squadron Goodfellow  
 **Public GitHub Repository URL:** https://github.com/AbuBakerAttique/squadron-goodfellow  
-**Live Showcase Track Chosen:** `[Track A: Google ADK 2.0 (adk web)  OR  Track B: Google Antigravity (run_workflow / /teamwork)]`  
-**Submission Date:** `[YYYY-MM-DD]`  
+**Live Showcase Track Chosen:** Track A: Google ADK (`adk web`, ADK 2.17.1)  
+**Submission Date:** 2026-12-20  
 
 ---
 
@@ -264,12 +264,18 @@ the multi-agent system.
 ---
 
 ### Section E — Part 5 Live Multi-Agent Studio Showcase (`Google ADK 2.0` OR `Google Antigravity`)
-- **Selected Studio Track:** `[Track A: Google ADK 2.0 adk web  /  Track B: Google Antigravity run_workflow]`
-- **Executed Prompt / Workflow Goal:** `[Paste the SEC-11-M31 prompt or workflow objective you executed]`
+- **Selected Studio Track:** Track A: Google ADK `adk web` (ADK 2.17.1), agent package `andromeda_crew/`, run locally at `http://localhost:8000`.
+- **Executed Prompt / Workflow Goal:** *"Compute and safety-audit a relativistic clearance trajectory between Andromeda nuclei P1 and P2 around M31\*"*
+- **Model note:** the first attempt with the starter's `gemini-flash-latest` failed with `503 UNAVAILABLE` (Gemini under high demand). For the recorded run all three agents were switched temporarily to `gemini-flash-lite-latest`; the committed `agent.py` keeps the starter model.
 - **Live Execution Graph / Subagent Trace Screenshot:**
 
-`![Live Multi-Agent Studio Execution Trace](./trace_screenshot.png)`  
-*(Embed your screenshot from `adk web` at `http://localhost:8000` or the Antigravity Subagents Auxiliary Pane above, and briefly describe the observed specialist handoffs and verification loop rounds.)*
+![Live Multi-Agent Studio Execution Trace](./trace_screenshot.png)
+
+![Coordinator final directive](./trace_screenshot_2.png)
+
+- **Observed handoffs:** the run produced 6 events. `AndromedaNexusCoordinator` received the prompt (#1), called `AstrogationSpecialist` as a tool (#2) and got its trajectory draft back (#3), then called `SafetyCritic` to audit that draft (#4) and got its verdict back (#5). The coordinator then wrote the consolidated answer (#6). This is the `SUBROUTINE_TOOL` pattern from Part 2: control returned to the coordinator after each specialist, rather than being transferred.
+- **Verification loop:** there was one round. The critic returned **REJECTED (HOLD FOR RE-VECTOR)**, citing tidal shear near the 1.4 × 10⁸ M☉ central mass and a risk of circular delegation lock, so the coordinator withheld bridge clearance and directed the astrogation specialist to recalculate with a larger apastron margin. The re-vector round was not run automatically; a follow-up prompt would trigger it.
+- **Limits:** the trajectory figures are produced by the LLM and are not checked against our Python modules. The model's LaTeX was not rendered by the web UI.
 
 ---
 
