@@ -15,3 +15,7 @@ logs
 
 # Files the Claude app saves into the repo (not part of the project)
 Claude outputs/
+
+# Personal presentation files (local only, not part of the submission)
+mission-10/*paraphrase-trap-presentation*
+~$*
