@@ -145,7 +145,7 @@ graph TD
 - **Defects fixed in the starter** (each has a self-check in the module):
   1. An empty panel and a tied vote both returned `+1` (approve). A tie now rejects, and an empty panel raises an error.
   2. A vote value such as `50` was accepted and could decide the result. Votes must be `+1` or `-1`, one per agent.
-  3. `NaN` or out-of-range accuracy, confidence and correlation values were accepted. They now raise `ValueError`.
+  3. `NaN` or out-of-range accuracy, confidence and correlation values were accepted. They now raise `ValueError`. Peer review found that the first fix still clamped `reliability_p` and `confidence_c` into range inside the log-odds weight, so an agent reporting p = 5.0 became p = 0.9999 (weight about 9.2) and out-voted three honest agents at p = 0.9. The weight function now rejects `reliability_p` outside [0.01, 0.99] and `confidence_c` outside [0, 1] instead of clamping, which also caps one agent's weight at ln 99 ≈ 4.60.
   4. A caller could change stored blackboard data without a write, bypassing the ACL and version check. Values are now copied on write and read.
   5. The version check and the write were separate steps, so threads could race between them. A lock now makes them one step.
 - **Limits:** the votes are scripted, not produced by real models. The correlation `rho` is supplied by the caller, not estimated, and an echo-chamber warning does not change the verdict. Namespaces without a registered ACL accept any role, and the role name is trusted as given.

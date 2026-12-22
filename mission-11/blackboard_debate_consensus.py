@@ -136,9 +136,13 @@ class DebateConsensusAggregator:
         """
         if not (math.isfinite(reliability_p) and math.isfinite(confidence_c)):
             raise ValueError("Reliability and confidence must be finite numbers.")
-        clamped_p = min(max(reliability_p, 1e-4), 1.0 - 1e-4)
-        clamped_c = min(max(confidence_c, 0.0), 1.0)
-        return math.log(clamped_p / (1.0 - clamped_p)) * clamped_c
+        # Out-of-range input is rejected, never clamped: a clamped p=5.0 would
+        # become 0.9999 and out-vote several honest agents.
+        if not (0.01 <= reliability_p <= 0.99):
+            raise ValueError("reliability_p must be in [0.01, 0.99].")
+        if not (0.0 <= confidence_c <= 1.0):
+            raise ValueError("confidence_c must be in [0.0, 1.0].")
+        return math.log(reliability_p / (1.0 - reliability_p)) * confidence_c
 
     def detect_echo_chamber(
         self, votes: List[AgentVote], correlation_rho: float
@@ -274,6 +278,15 @@ if __name__ == "__main__":
     rejects(ValueError, lambda: agg.aggregate_quorum([independent[0], independent[0]]))
     rejects(ValueError, lambda: agg.aggregate_quorum([AgentVote("A", 1, float("nan"), 1.0)]))
     rejects(ValueError, lambda: agg.detect_echo_chamber([], float("nan")))
+    # Out-of-range reliability/confidence must be rejected, not clamped.
+    for bad_p in (5.0, 1.0, 0.0, -0.3, 0.995, 0.005):
+        rejects(ValueError, lambda p=bad_p: agg.aggregate_quorum([AgentVote("A", 1, p, 1.0)]))
+    for bad_c in (1.5, -0.1):
+        rejects(ValueError, lambda c=bad_c: agg.aggregate_quorum([AgentVote("A", 1, 0.9, c)]))
+    liar = AgentVote("Liar", -1, 5.0, 1.0)
+    honest = [AgentVote(f"H{i}", +1, 0.9, 1.0) for i in range(3)]
+    rejects(ValueError, lambda: agg.aggregate_quorum(honest + [liar]))
+    assert agg.aggregate_quorum(honest + [AgentVote("Edge", -1, 0.99, 1.0)]).weighted_verdict == 1
     rejects(ValueError, lambda: agg.compute_condorcet_probability(3, 1.5))
     print("[PASS] Self-checks: ACL, stale write, copy isolation, 32-thread race, "
           "tie, invalid input.")
