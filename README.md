@@ -7,7 +7,7 @@ Team repository for **Conversational Artificial Intelligence — Winter Semester
 
 ## Team Members and Roles
 
-| Member | Missions 1–2 Role | Missions 3–11 Role |
+| Member | Missions 1–2 Role | Missions 3–14 Role |
 |---|---|---|
 | Abubaker Attique | Historical Archivist | Data & Payload Specialist |
 | Fatima Siddiqa | Protocol Specialist | Communications & Protocol Officer |
@@ -59,7 +59,7 @@ The following general instructions are reproduced from the [instructor’s READM
 
 ## Mission Sign-offs
 
-Mission 1 approvals are preserved from the previous root README. Mission 2 boxes reflect the current checklist in its mission README; they do not establish completion of the integrated solution or portal submission. Missions 10–13 are awaiting sign-off. Each officer confirms their own approval before submission.
+Mission 1 approvals are preserved from the previous root README. Mission 2 boxes reflect the current checklist in its mission README; they do not establish completion of the integrated solution or portal submission. Missions 12–14 are awaiting sign-off. Each officer confirms their own approval before submission.
 
 ### Mission 01
 
@@ -163,4 +163,11 @@ Mission 1 approvals are preserved from the previous root README. Mission 2 boxes
 
 Submit the public team repository URL through the corresponding mission's **Mission → Transmit Solution** tab on the [course portal](https://dlearn-cai.web.app/) after completing the mission and obtaining all four required sign-offs.
 
-For **Mission 7**, also complete the squad documentation and upload **`mission-07-doc.pdf`** to the **Week 07 Assignment Drop-box in Moodle**, as required by the [Mission 7 submission instructions](mission-07/README.md).
+From **Mission 7** onwards, also complete the squad documentation, export it to PDF, and upload it to that week's Assignment Drop-box in Moodle. The remaining deadlines below come from the mission READMEs:
+
+| Mission | PDF to upload | Moodle drop-box | Upload before |
+|---|---|---|---|
+| [11](mission-11/README.md) | `mission-11-doc.pdf` | Week 11 | 4 January 2027 |
+| [12](mission-12/README.md) | `mission-12-doc.pdf` | Week 12 | 11 January 2027 |
+| [13](mission-13/README.md) | `mission-13-doc.pdf` | Week 13 | 18 January 2027 |
+| [14](mission-14/README.md) | `mission-14-doc.pdf` | Week 14 | 1 February 2027 |
